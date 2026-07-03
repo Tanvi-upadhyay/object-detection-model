@@ -1,0 +1,31 @@
+# Python virtual environment
+venv/
+ENV/
+env/
+
+# Python caches and compiled bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Node dependencies (Frontend)
+node_modules/
+swiftcart-ui/node_modules/
+.tanstack/
+swiftcart-ui/.tanstack/
+
+# Environment configurations and private credentials
+.env
+.env.*
+
+# YOLO model outputs and large data artifacts
+swiftcart_runs/
+runs/
+dataset/
+*.png
+*.jpg
+yolov8n.pt
+yolov8s.pt

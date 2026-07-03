@@ -1,0 +1,38 @@
+{
+    "Toilet": {
+        "max_accuracy": 67.20312833786011,
+        "total_scans": 4
+    },
+    "Unknown Object": {
+        "max_accuracy": 54.51387166976929,
+        "total_scans": 225
+    },
+    "Mouse": {
+        "max_accuracy": 84.66033935546875,
+        "total_scans": 3
+    },
+    "Keyboard": {
+        "max_accuracy": 89.82561230659485,
+        "total_scans": 8
+    },
+    "Laptop": {
+        "max_accuracy": 59.39822196960449,
+        "total_scans": 1
+    },
+    "Person": {
+        "max_accuracy": 91.59187078475952,
+        "total_scans": 132
+    },
+    "Cell Phone": {
+        "max_accuracy": 79.73682880401611,
+        "total_scans": 17
+    },
+    "Remote": {
+        "max_accuracy": 55.62233924865723,
+        "total_scans": 1
+    },
+    "Frisbee": {
+        "max_accuracy": 72.56888151168823,
+        "total_scans": 7
+    }
+}

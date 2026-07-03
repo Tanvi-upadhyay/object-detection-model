@@ -1,0 +1,35 @@
+# Ignore local virtual environments
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Ignore Node.js dependencies and builds
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.npm
+swiftcart-ui/
+
+
+# Ignore Git repository and developer config
+.git
+.gitignore
+.dockerignore
+.gemini/
+brain/
+
+# Ignore local visual checkout models and datasets (these run on host machine)
+dataset-new/
+dino_faiss/
+swiftcart_runs/
+yolov8n.pt
+*.jpg
+*.png
+*.pkl
+*.index
+*.log

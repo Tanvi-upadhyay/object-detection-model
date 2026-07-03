@@ -1,0 +1,43 @@
+services:
+
+  mongodb:
+    image: mongo:latest
+    container_name: swiftcart-db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - swiftcart-network
+
+  backend:
+    build: .
+    container_name: swiftcart-backend
+    ports:
+      - "8002:8002"
+    environment:
+      - DATABASE_URL=mongodb://mongodb:27017/
+      - PORT=8002
+    depends_on:
+      - mongodb
+    volumes:
+      - .:/app
+    networks:
+      - swiftcart-network
+
+  frontend:
+    build: ./swiftcart-ui
+    container_name: swiftcart-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - swiftcart-network
+
+volumes:
+  mongo-data:
+
+networks:
+  swiftcart-network:
+    driver: bridge

@@ -1,0 +1,5 @@
+faiss-cpu>=1.7.4
+opencv-python>=4.6.0
+pillow>=9.0.0
+pyyaml>=6.0
+# torch and torchvision are also required and assumed to be installed in the venv
