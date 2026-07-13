@@ -29,3 +29,9 @@ dataset/
 *.jpg
 yolov8n.pt
 yolov8s.pt
+
+# Allow dataset-new images to be committed to git
+!dataset-new/**/*.png
+!dataset-new/**/*.jpg
+!dataset-new/**/*.jpeg
+

@@ -14,7 +14,7 @@ def main():
     script_dir = os.path.dirname(os.path.abspath(__file__))
     index_path = os.path.join(script_dir, "dino_faiss.index")
     metadata_path = os.path.join(script_dir, "label_map.pkl")
-    dataset_dir = os.path.abspath("dataset-new")
+    dataset_dir = os.path.abspath(os.path.join(script_dir, "..", "dataset-new"))
     
     if not os.path.exists(index_path) or not os.path.exists(metadata_path):
         print("Error: FAISS index or metadata files not found.")

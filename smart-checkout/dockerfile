@@ -1,0 +1,34 @@
+# Use a lightweight python 3.10 runtime
+FROM python:3.10-slim
+
+# Install system dependencies for OpenCV and MediaPipe (needed for image manipulation)
+RUN apt-get update && apt-get install -y \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy requirements from smart-checkout folder
+COPY smart-checkout/requirements.txt .
+
+# Install CPU-only PyTorch first to save bandwidth and prevent download corruption
+RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+# Install the remaining Python requirements
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Pre-download and cache DINOv2 weights so the container is 100% offline-ready
+RUN python -c "import torch; torch.hub.load('facebookresearch/dinov2', 'dinov2_vits14')"
+
+# Copy the entire workspace into /app so DINO indices and label mapping are accessible
+COPY . .
+
+# Expose backend port 8000
+EXPOSE 8000
+
+# Set environment variables for CPU threading limit
+ENV OMP_NUM_THREADS=1
+ENV MKL_NUM_THREADS=1
+
+CMD ["python", "smart-checkout/app.py"]

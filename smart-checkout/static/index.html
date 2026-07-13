@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCheckout AI - DINOv2 + FAISS Similarity Search</title>
+    <!-- Google Fonts: Inter & Outfit -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Main Header -->
+        <header class="app-header">
+            <div class="header-brand">
+                <i class="fa-solid fa-cash-register logo-icon"></i>
+                <div class="brand-text">
+                    <h1>SmartCheckout <span class="neon-text">AI</span></h1>
+                    <p>Real-time DINOv2 & FAISS Image Classification</p>
+                </div>
+            </div>
+            <div class="header-status">
+                <span class="badge model-badge">
+                    <i class="fa-solid fa-brain"></i> DINOv2 (ViT-S/14) + FAISS
+                </span>
+                <span id="connectionStatus" class="status-indicator loading">
+                    <span class="status-dot"></span> Checking API...
+                </span>
+            </div>
+        </header>
+
+        <!-- Main Workspace Grid -->
+        <main class="workspace-grid">
+            
+            <!-- Left Side: Live Webcam Feed -->
+            <section class="card camera-card">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-camera header-icon"></i> Live Camera Feed</h2>
+                    <div class="scanning-loader" id="scanScanner" style="display: none;">
+                        <span class="pulse-ring"></span> Scanning...
+                    </div>
+                </div>
+                
+                <div class="camera-select-container">
+                    <label for="cameraSelect" class="select-label"><i class="fa-solid fa-video"></i> Video Source</label>
+                    <select id="cameraSelect" class="camera-select">
+                        <option value="">Default Camera</option>
+                    </select>
+                </div>
+                
+                <div class="video-container">
+                    <video id="webcamVideo" autoplay playsinline muted style="display: none;"></video>
+                    <canvas id="displayCanvas"></canvas>
+                    
+                    <div class="fallback-overlay" id="fallbackOverlay">
+                        <i class="fa-solid fa-video-slash fallback-icon"></i>
+                        <p>Camera is currently offline</p>
+                        <button id="btnStartCamera" class="btn btn-primary">
+                            <i class="fa-solid fa-video"></i> Initialize Camera
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Camera Controls Footer -->
+                <div class="controls-panel">
+                    <div class="btn-group">
+                        <button id="btnStopCamera" class="btn btn-secondary" disabled>
+                            <i class="fa-solid fa-video-slash"></i> Stop
+                        </button>
+                        <button id="btnScan" class="btn btn-accent" disabled>
+                            <i class="fa-solid fa-expand"></i> Scan Frame
+                        </button>
+                    </div>
+                    
+                    <div class="toggle-control">
+                        <span class="toggle-label">Continuous Auto-Scan</span>
+                        <label class="switch">
+                            <input type="checkbox" id="chkAutoScan" checked disabled>
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="tip-box">
+                    <i class="fa-solid fa-info-circle info-icon"></i>
+                    <span>Place products in camera view. YOLOv8 locates them, DINOv2+FAISS classifies them, and you can add them to the cart.</span>
+                </div>
+            </section>
+            
+            <!-- Right Side: Live Tray Scanner & Shopping Cart -->
+            <div class="right-panel">
+                <!-- Live Tray Scanner Card -->
+                <section class="card scanner-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-expand header-icon"></i> Live Tray Scanner</h2>
+                        <span class="badge" id="trayCount">0 items detected</span>
+                    </div>
+                    
+                    <div class="tray-list-container" id="trayList">
+                        <div class="empty-state">
+                            <i class="fa-solid fa-expand placeholder-icon"></i>
+                            <p>No products currently detected on the tray.</p>
+                        </div>
+                    </div>
+                    
+                    <button id="btnAddTrayToCart" class="btn btn-accent" style="width: 100%; justify-content: center;" disabled>
+                        <i class="fa-solid fa-cart-plus"></i> Add Scanned Items to Cart
+                    </button>
+                </section>
+                
+                <!-- Shopping Cart Card -->
+                <section class="card cart-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-shopping-cart header-icon"></i> Checkout Cart</h2>
+                        <button id="btnClearCart" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 0.75rem;">
+                            <i class="fa-solid fa-trash-can"></i> Clear
+                        </button>
+                    </div>
+                    
+                    <div class="cart-items-container" id="cartList">
+                        <div class="empty-state">
+                            <i class="fa-solid fa-cart-arrow-down placeholder-icon"></i>
+                            <p>Your cart is empty.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="cart-summary">
+                        <div class="summary-row">
+                            <span>Subtotal</span>
+                            <span id="cartSubtotal">$0.00</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Tax (18% GST)</span>
+                            <span id="cartTax">$0.00</span>
+                        </div>
+                        <div class="summary-row total-row">
+                            <span>Total Amount</span>
+                            <span id="cartTotal">$0.00</span>
+                        </div>
+                    </div>
+                    
+                    <button id="btnCheckout" class="btn btn-primary" style="width: 100%; justify-content: center; font-size: 1rem; padding: 12px;" disabled>
+                        <i class="fa-solid fa-credit-card"></i> Pay & Checkout Now
+                    </button>
+                </section>
+            </div>
+        </main>
+        
+        <!-- Payment/Receipt Modal (Hidden by default) -->
+        <div class="modal-overlay" id="checkoutModal" style="display: none;">
+            <div class="modal-content card">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-circle-check" style="color: var(--neon-green)"></i> Transaction Complete</h2>
+                </div>
+                <div class="receipt-container" id="receiptContent">
+                    <!-- Dynamic receipt output -->
+                </div>
+                <div class="modal-footer">
+                    <button id="btnCloseModal" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                        Close Receipt & Clear Cart
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- App Footer -->
+        <footer class="app-footer">
+            <p>SmartCheckout system utilizes dense embedding representations from foundation models. No training epochs required.</p>
+        </footer>
+    </div>
+
+    <!-- JS Scripts -->
+    <script>
+        const API_URL = window.location.origin;
+        
+        // Element references
+        const video = document.getElementById('webcamVideo');
+        const canvas = document.getElementById('displayCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const btnStartCamera = document.getElementById('btnStartCamera');
+        const btnStopCamera = document.getElementById('btnStopCamera');
+        const btnScan = document.getElementById('btnScan');
+        const chkAutoScan = document.getElementById('chkAutoScan');
+        const cameraSelect = document.getElementById('cameraSelect');
+        
+        const connectionStatus = document.getElementById('connectionStatus');
+        const fallbackOverlay = document.getElementById('fallbackOverlay');
+        const scanScanner = document.getElementById('scanScanner');
+        
+        // Tray & Cart UI References
+        const trayList = document.getElementById('trayList');
+        const trayCount = document.getElementById('trayCount');
+        const btnAddTrayToCart = document.getElementById('btnAddTrayToCart');
+        
+        const cartList = document.getElementById('cartList');
+        const cartSubtotal = document.getElementById('cartSubtotal');
+        const cartTax = document.getElementById('cartTax');
+        const cartTotal = document.getElementById('cartTotal');
+        const btnClearCart = document.getElementById('btnClearCart');
+        const btnCheckout = document.getElementById('btnCheckout');
+        
+        // Modal references
+        const checkoutModal = document.getElementById('checkoutModal');
+        const receiptContent = document.getElementById('receiptContent');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        
+        // State variables
+        let stream = null;
+        let active = false;
+        let isClassifying = false;
+        let scanInterval = null;
+        let activeDetections = [];
+        let shoppingCart = {}; // Map of SKU -> {sku, name, price, qty}
+        let currentTrayState = {}; // SKU -> stabilized count on tray
+        let trayFlickerCounter = {}; // SKU -> consecutive frames missing from tray
+        
+        // 1. Health check connection loop
+        async function checkApiHealth() {
+            try {
+                const res = await fetch(`${API_URL}/api/health`);
+                const data = await res.json();
+                if (data.status === 'healthy') {
+                    connectionStatus.className = 'status-indicator healthy';
+                    connectionStatus.innerHTML = '<span class="status-dot"></span> Backend: Connected';
+                    btnScan.disabled = !active;
+                    chkAutoScan.disabled = false;
+                } else {
+                    connectionStatus.className = 'status-indicator loading';
+                    connectionStatus.innerHTML = `<span class="status-dot"></span> Backend: Model Loading (${data.device})`;
+                }
+            } catch (err) {
+                connectionStatus.className = 'status-indicator offline';
+                connectionStatus.innerHTML = '<span class="status-dot"></span> Backend: Offline';
+            }
+        }
+        
+        checkApiHealth();
+        setInterval(checkApiHealth, 5000);
+        
+        // 2. Enumerate video devices and populate dropdown
+        async function updateCameraList() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoDevices = devices.filter(device => device.kind === 'videoinput');
+                
+                const currentSelection = cameraSelect.value;
+                cameraSelect.innerHTML = '';
+                
+                if (videoDevices.length === 0) {
+                    cameraSelect.innerHTML = '<option value="">No cameras detected</option>';
+                    return;
+                }
+                
+                videoDevices.forEach(device => {
+                    const option = document.createElement('option');
+                    option.value = device.deviceId;
+                    option.text = device.label || `Camera ${cameraSelect.options.length + 1}`;
+                    cameraSelect.appendChild(option);
+                });
+                
+                if (currentSelection && [...videoDevices].some(d => d.deviceId === currentSelection)) {
+                    cameraSelect.value = currentSelection;
+                } else if (stream) {
+                    const activeTrack = stream.getVideoTracks()[0];
+                    if (activeTrack) {
+                        const settings = activeTrack.getSettings();
+                        if (settings.deviceId) {
+                            cameraSelect.value = settings.deviceId;
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error("Error listing cameras:", err);
+            }
+        }
+
+        // 3. Camera control logic
+        async function startCamera() {
+            try {
+                const selectedDeviceId = cameraSelect.value;
+                const constraints = {
+                    video: { 
+                        width: { ideal: 640 }, 
+                        height: { ideal: 480 }
+                    },
+                    audio: false
+                };
+                
+                if (selectedDeviceId) {
+                    constraints.video.deviceId = { exact: selectedDeviceId };
+                } else {
+                    constraints.video.facingMode = "environment";
+                }
+                
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = stream;
+                
+                video.onloadedmetadata = async () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    active = true;
+                    fallbackOverlay.style.display = 'none';
+                    btnStopCamera.disabled = false;
+                    btnScan.disabled = false;
+                    chkAutoScan.disabled = false;
+                    
+                    await updateCameraList();
+                    
+                    requestAnimationFrame(renderLoop);
+                    startScanningLoop();
+                };
+            } catch (err) {
+                console.error("Camera access error: ", err);
+                alert("Unable to access camera. Check browser permissions.");
+            }
+        }
+        
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            active = false;
+            video.srcObject = null;
+            fallbackOverlay.style.display = 'flex';
+            btnStopCamera.disabled = true;
+            btnScan.disabled = true;
+            stopScanningLoop();
+            
+            // Clear bounding boxes
+            activeDetections = [];
+            updateTrayUI();
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        
+        // 4. Drawing loop (Webcam Render + Dynamic Bounding Box Overlay)
+        function renderLoop() {
+            if (!active) return;
+            
+            // Draw video frame to canvas
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Draw YOLOv8 + DINO classification bounding boxes
+            activeDetections.forEach(det => {
+                const [x1, y1, x2, y2] = det.bbox;
+                const w = x2 - x1;
+                const h = y2 - y1;
+                
+                const isUnknown = det.label === "Unknown Item";
+                ctx.strokeStyle = isUnknown ? "#ff3366" : "#00ff88";
+                ctx.lineWidth = 3;
+                
+                if (isUnknown) {
+                    ctx.setLineDash([6, 6]); // Dashed box for low confidence
+                } else {
+                    ctx.setLineDash([]);
+                }
+                
+                ctx.strokeRect(x1, y1, w, h);
+                ctx.setLineDash([]); // Reset dashed lines
+                
+                // Draw label background
+                ctx.fillStyle = isUnknown ? "rgba(255, 51, 102, 0.85)" : "rgba(0, 255, 136, 0.85)";
+                ctx.fillRect(x1 - 1, y1 - 24, w + 2, 24);
+                
+                // Draw label text
+                ctx.fillStyle = isUnknown ? "#ffffff" : "#061c0d";
+                ctx.font = "bold 11px 'Inter', sans-serif";
+                ctx.fillText(`${det.label} (${det.confidence}%)`, x1 + 6, y1 - 8);
+            });
+            
+            requestAnimationFrame(renderLoop);
+        }
+        
+        // 5. Send Frame API call
+        async function captureAndClassify() {
+            if (!active || isClassifying) return;
+            isClassifying = true;
+            scanScanner.style.display = 'block';
+            
+            const base64Image = canvas.toDataURL('image/jpeg', 0.80);
+            
+            try {
+                const response = await fetch(`${API_URL}/api/classify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: base64Image })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    activeDetections = data.detections || [];
+                    updateTrayUI();
+                    syncCartWithTray();
+                }
+            } catch (err) {
+                console.error("Classification error:", err);
+            } finally {
+                isClassifying = false;
+                scanScanner.style.display = 'none';
+            }
+        }
+
+        let audioCtx = null;
+        function playScanSound() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(950, audioCtx.currentTime); // 950Hz supermarket terminal beep
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.12);
+            } catch (e) {
+                console.warn("Audio Context blocked:", e);
+            }
+        }
+
+        // Helper to automatically add scanned items to cart on discovery (keeps max frequency)
+        function syncCartWithTray() {
+            // Count occurrences of each SKU in the current frame
+            let rawCounts = {};
+            activeDetections.forEach(det => {
+                if (det.label === "Unknown Item") return;
+                rawCounts[det.sku] = (rawCounts[det.sku] || 0) + 1;
+            });
+            
+            let shouldBeep = false;
+            
+            // Sync counts using Max-Frequency accumulation
+            Object.keys(rawCounts).forEach(sku => {
+                const count = rawCounts[sku];
+                if (shoppingCart[sku]) {
+                    // Update quantity to the maximum number of items simultaneously seen so far
+                    if (count > shoppingCart[sku].qty) {
+                        shoppingCart[sku].qty = count;
+                        shouldBeep = true;
+                    }
+                } else {
+                    // First time seeing this item: find details and add
+                    const det = activeDetections.find(d => d.sku === sku);
+                    shoppingCart[sku] = {
+                        sku: sku,
+                        name: det.label,
+                        price: det.price,
+                        qty: count
+                    };
+                    shouldBeep = true;
+                }
+            });
+            
+            if (shouldBeep) {
+                playScanSound();
+            }
+            
+            updateCartUI();
+        }
+        
+        // 6. Live Tray UI update
+        function updateTrayUI() {
+            trayCount.innerText = `${activeDetections.length} items detected`;
+            
+            if (activeDetections.length === 0) {
+                trayList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fa-solid fa-expand placeholder-icon"></i>
+                        <p>No products currently detected on the tray.</p>
+                    </div>`;
+                btnAddTrayToCart.disabled = true;
+                return;
+            }
+            
+            trayList.innerHTML = activeDetections.map(det => {
+                const isUnknown = det.label === "Unknown Item";
+                const classBadge = isUnknown ? 'badge-danger' : 'badge-success';
+                const priceText = isUnknown ? '--' : `$${det.price.toFixed(2)}`;
+                
+                return `
+                    <div class="tray-item ${isUnknown ? 'unknown-border' : ''}">
+                        <div class="tray-item-info">
+                            <span class="tray-item-name">${det.label}</span>
+                            <span class="tray-item-sku">${det.sku}</span>
+                        </div>
+                        <div class="tray-item-meta">
+                            <span class="tray-badge ${classBadge}">${det.confidence}% Match</span>
+                            <span class="tray-item-price">${priceText}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Only enable button if there's at least one known item
+            const hasKnown = activeDetections.some(d => d.label !== "Unknown Item");
+            btnAddTrayToCart.disabled = !hasKnown;
+        }
+        
+        // 7. Cart State Management
+        function addTrayToCart() {
+            activeDetections.forEach(det => {
+                // Ignore unknown items in checkout totals
+                if (det.label === "Unknown Item") return;
+                
+                const key = det.sku;
+                if (shoppingCart[key]) {
+                    shoppingCart[key].qty += 1;
+                } else {
+                    shoppingCart[key] = {
+                        sku: det.sku,
+                        name: det.label,
+                        price: det.price,
+                        qty: 1
+                    };
+                }
+            });
+            
+            updateCartUI();
+        }
+        
+        function incrementCartItem(sku) {
+            if (shoppingCart[sku]) {
+                shoppingCart[sku].qty += 1;
+                updateCartUI();
+            }
+        }
+        
+        function decrementCartItem(sku) {
+            if (shoppingCart[sku]) {
+                shoppingCart[sku].qty -= 1;
+                if (shoppingCart[sku].qty <= 0) {
+                    delete shoppingCart[sku];
+                }
+            }
+            updateCartUI();
+        }
+        
+        function clearCart() {
+            shoppingCart = {};
+            updateCartUI();
+        }
+        
+        function updateCartUI() {
+            const items = Object.values(shoppingCart);
+            
+            if (items.length === 0) {
+                cartList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fa-solid fa-cart-arrow-down placeholder-icon"></i>
+                        <p>Your cart is empty.</p>
+                    </div>`;
+                cartSubtotal.innerText = "$0.00";
+                cartTax.innerText = "$0.00";
+                cartTotal.innerText = "$0.00";
+                btnCheckout.disabled = true;
+                return;
+            }
+            
+            cartList.innerHTML = items.map(item => `
+                <div class="cart-item">
+                    <div class="cart-item-info">
+                        <span class="cart-item-name">${item.name}</span>
+                        <span class="cart-item-price">$${item.price.toFixed(2)} each</span>
+                    </div>
+                    <div class="cart-item-controls">
+                        <span class="cart-item-qty">Qty: ${item.qty}</span>
+                        <div class="qty-btn-group" style="display: flex; gap: 4px;">
+                            <button class="btn btn-secondary btn-icon-sm" onclick="decrementCartItem('${item.sku}')">
+                                <i class="fa-solid fa-minus"></i>
+                            </button>
+                            <button class="btn btn-secondary btn-icon-sm" onclick="incrementCartItem('${item.sku}')">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Computations
+            let subtotal = 0;
+            items.forEach(item => {
+                subtotal += item.price * item.qty;
+            });
+            const tax = subtotal * 0.18; // 18% Tax
+            const total = subtotal + tax;
+            
+            cartSubtotal.innerText = `$${subtotal.toFixed(2)}`;
+            cartTax.innerText = `$${tax.toFixed(2)}`;
+            cartTotal.innerText = `$${total.toFixed(2)}`;
+            
+            btnCheckout.disabled = false;
+        }
+        
+        // 8. Checkout Receipt modal
+        function performCheckout() {
+            const items = Object.values(shoppingCart);
+            const txnId = `TXN-${Math.floor(100000 + Math.random() * 900000)}`;
+            const dateStr = new Date().toLocaleString();
+            
+            let subtotal = 0;
+            const itemsRows = items.map(item => {
+                const totalItemPrice = item.price * item.qty;
+                subtotal += totalItemPrice;
+                return `
+                    <tr>
+                        <td>${item.name}<br><small>${item.sku}</small></td>
+                        <td align="center">${item.qty}</td>
+                        <td align="right">$${item.price.toFixed(2)}</td>
+                        <td align="right">$${totalItemPrice.toFixed(2)}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            const tax = subtotal * 0.18;
+            const total = subtotal + tax;
+            
+            receiptContent.innerHTML = `
+                <div class="receipt-header">
+                    <h4>SMARTCHECKOUT STORE</h4>
+                    <p>Vector Identification POS Terminal #01</p>
+                </div>
+                <div class="receipt-meta">
+                    <div><strong>Txn ID:</strong> ${txnId}</div>
+                    <div><strong>Date:</strong> ${dateStr}</div>
+                </div>
+                <table class="receipt-table" width="100%">
+                    <thead>
+                        <tr>
+                            <th align="left">Product</th>
+                            <th align="center">Qty</th>
+                            <th align="right">Unit</th>
+                            <th align="right">Sub</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${itemsRows}
+                        <tr class="receipt-divider">
+                            <td colspan="4"><hr></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"></td>
+                            <td align="right"><strong>Subtotal:</strong></td>
+                            <td align="right">$${subtotal.toFixed(2)}</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"></td>
+                            <td align="right"><strong>Tax (18%):</strong></td>
+                            <td align="right">$${tax.toFixed(2)}</td>
+                        </tr>
+                        <tr class="receipt-total-row">
+                            <td colspan="2"></td>
+                            <td align="right"><strong>Grand Total:</strong></td>
+                            <td align="right">$${total.toFixed(2)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+            
+            // Show modal
+            checkoutModal.style.display = 'flex';
+        }
+        
+        function startScanningLoop() {
+            stopScanningLoop();
+            if (chkAutoScan.checked) {
+                scanInterval = setInterval(captureAndClassify, 800); // 800ms is standard for combined yolo+dino CPU speed
+            }
+        }
+        
+        function stopScanningLoop() {
+            if (scanInterval) {
+                clearInterval(scanInterval);
+                scanInterval = null;
+            }
+        }
+        
+        // 9. Event Listeners
+        btnStartCamera.addEventListener('click', startCamera);
+        btnStopCamera.addEventListener('click', stopCamera);
+        btnScan.addEventListener('click', captureAndClassify);
+        btnAddTrayToCart.addEventListener('click', addTrayToCart);
+        btnClearCart.addEventListener('click', clearCart);
+        btnCheckout.addEventListener('click', performCheckout);
+        
+        btnCloseModal.addEventListener('click', () => {
+            checkoutModal.style.display = 'none';
+            clearCart();
+        });
+        
+        chkAutoScan.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                startScanningLoop();
+            } else {
+                stopScanningLoop();
+            }
+        });
+        
+        cameraSelect.addEventListener('change', async () => {
+            if (active) {
+                stopCamera();
+                await startCamera();
+            }
+        });
+        
+        updateCameraList();
+    </script>
+</body>
+</html>

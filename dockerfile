@@ -23,6 +23,10 @@ RUN pip install --no-cache-dir \
     faiss-cpu \
     pyyaml
 
+# Pre-download and cache DINOv2 and YOLOv8 weights so the container is 100% offline-ready
+RUN python -c "import torch; torch.hub.load('facebookresearch/dinov2', 'dinov2_vits14')" && \
+    python -c "from ultralytics import YOLO; YOLO('yolov8n.pt')"
+
 # Copy code files
 COPY . .
 

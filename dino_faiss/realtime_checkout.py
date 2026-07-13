@@ -115,7 +115,7 @@ def main():
     script_dir = os.path.dirname(os.path.abspath(__file__))
     index_path = os.path.join(script_dir, "dino_faiss.index")
     metadata_path = os.path.join(script_dir, "label_map.pkl")
-    dataset_dir = os.path.abspath("dataset-new")
+    dataset_dir = os.path.abspath(os.path.join(script_dir, "..", "dataset-new"))
     
     if not os.path.exists(index_path) or not os.path.exists(metadata_path):
         print("Error: FAISS index or metadata files not found.")
@@ -216,11 +216,12 @@ def main():
     
     # Green Box ROI coordinates
     frame_w, frame_h = 640, 480
-    box_size = 300
-    x1 = (frame_w - box_size) // 2
-    y1 = (frame_h - box_size) // 2
-    x2 = x1 + box_size
-    y2 = y1 + box_size
+    box_w = 580
+    box_h = 420
+    x1 = (frame_w - box_w) // 2
+    y1 = (frame_h - box_h) // 2
+    x2 = x1 + box_w
+    y2 = y1 + box_h
     
     print("\n--- DINO+FAISS Checkout Terminal Active ---")
     print("Controls:")
@@ -272,73 +273,132 @@ def main():
                         rx1, ry1, rx2, ry2 = map(int, box.xyxy[0])
                         proposals.append((rx1, ry1, rx2, ry2))
                         
-                # Fallback: if YOLO detected no objects, treat the entire ROI as one proposal
-                # This guarantees compatibility with single-object images in mock mode
+                # 2. Contour-based proposal generator for custom items
+                # Segment high-contrast objects on the scanner tray
+                gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+                blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+                
+                # Adaptive threshold to isolate items from background
+                thresh = cv2.adaptiveThreshold(blurred, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, 
+                                                cv2.THRESH_BINARY_INV, 11, 2)
+                
+                # Clean noise using morphological closing and opening
+                kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+                thresh = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, kernel)
+                thresh = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, kernel)
+                
+                # Find high-contrast boundaries between adjacent items using Canny edges
+                edges = cv2.Canny(blurred, 30, 100)
+                # Dilate edge boundaries slightly to create a strong separating gap
+                edge_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
+                edges_dilated = cv2.dilate(edges, edge_kernel, iterations=1)
+                
+                # Subtract edge lines to cut touching objects apart along their borders
+                thresh = cv2.subtract(thresh, edges_dilated)
+                
+                # Find contours on the separated mask
+                contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                
+                contour_proposals = []
+                for cnt in contours:
+                    cx, cy, cw, ch = cv2.boundingRect(cnt)
+                    # Filter out tiny noise and full-box boundary contours
+                    if 30 <= cw <= (box_w - 15) and 30 <= ch <= (box_h - 15):
+                        contour_proposals.append((cx, cy, cx + cw, cy + ch))
+                
+                # Merge contour proposals with YOLO detections to prevent duplicate scans
+                for cp in contour_proposals:
+                    cx1, cy1, cx2, cy2 = cp
+                    is_duplicate = False
+                    for yp in proposals:
+                        yx1, yy1, yx2, yy2 = yp
+                        # Calculate overlap area
+                        ix1 = max(cx1, yx1)
+                        iy1 = max(cy1, yy1)
+                        ix2 = min(cx2, yx2)
+                        iy2 = min(cy2, yy2)
+                        
+                        if ix1 < ix2 and iy1 < iy2:
+                            inter_area = (ix2 - ix1) * (iy2 - iy1)
+                            cp_area = (cx2 - cx1) * (cy2 - cy1)
+                            # If overlap is high (>40%), skip it
+                            if (inter_area / cp_area) > 0.40:
+                                is_duplicate = True
+                                break
+                    if not is_duplicate:
+                        proposals.append(cp)
+                        
+                # Fallback: if absolutely nothing is proposed, treat the entire ROI as one proposal
                 if not proposals:
-                    proposals.append((0, 0, box_size, box_size))
+                    proposals.append((0, 0, box_w, box_h))
                     
                 new_detections = []
+                batch_tensors = []
+                valid_proposals = []
                 
+                # 3. Gather crop images and stack them for batch processing
                 for rx1, ry1, rx2, ry2 in proposals:
-                    # Skip invalid crop sizes
                     if (rx2 - rx1) < 10 or (ry2 - ry1) < 10:
                         continue
-                        
+                    
                     obj_crop = roi[ry1:ry2, rx1:rx2]
                     obj_crop_rgb = cv2.cvtColor(obj_crop, cv2.COLOR_BGR2RGB)
                     obj_crop_pil = Image.fromarray(obj_crop_rgb)
                     
-                    # Extract and normalize DINOv2 embedding
-                    img_t = transform(obj_crop_pil).unsqueeze(0).to(device)
+                    img_t = transform(obj_crop_pil)
+                    batch_tensors.append(img_t)
+                    valid_proposals.append((rx1, ry1, rx2, ry2))
+                
+                # 4. Perform single-batch inference to optimize CPU memory and throughput
+                if batch_tensors:
+                    batch_tensor = torch.stack(batch_tensors).to(device)
                     with torch.no_grad():
-                        feature = model(img_t)
-                    feature = feature / feature.norm(dim=-1, keepdim=True)
-                    query_vector = feature[0].cpu().numpy().reshape(1, -1).astype('float32')
+                        features = model(batch_tensor)
                     
-                    # Retrieve top-k nearest neighbors to vote
-                    k_search = min(5, index.ntotal)
-                    distances, indices = index.search(query_vector, k_search)
+                    # Normalize and convert embeddings
+                    features = features / features.norm(dim=-1, keepdim=True)
+                    query_vectors = features.cpu().numpy().astype('float32')
                     
-                    votes = {}
-                    total_score = 0.0
-                    best_similarity = float(distances[0][0])
-                    
-                    for i in range(k_search):
-                        idx_match = indices[0][i]
-                        similarity = float(distances[0][i])
-                        m_class = data["metadata"][idx_match]["class_name"]
+                    for idx, query_vector in enumerate(query_vectors):
+                        rx1, ry1, rx2, ry2 = valid_proposals[idx]
+                        query_vector = query_vector.reshape(1, -1)
                         
-                        votes[m_class] = votes.get(m_class, 0.0) + similarity
-                        total_score += similarity
+                        # Retrieve the absolute nearest neighbor (k=1) to prevent voting dilution
+                        # (Since Lays bags have identical shapes/logos, k=5 voting causes cross-color confusion)
+                        k_search = 1
+                        distances, indices = index.search(query_vector, k_search)
                         
-                    if votes:
-                        winning_class = max(votes, key=votes.get)
+                        best_similarity = float(distances[0][0])
+                        idx_match = indices[0][0]
+                        winning_class = data["metadata"][idx_match]["class_name"]
                         
-                        # Add to detections if similarity score is high (threshold 0.60)
-                        if best_similarity >= 0.60:
-                            new_detections.append({
-                                'label': winning_class,
-                                'bbox': [rx1, ry1, rx2, ry2],
-                                'sim': best_similarity
-                            })
+                        if winning_class:
                             
-                            label = winning_class.lower()
-                            db_item = product_catalog.get(label) or product_catalog.get(label.replace('_', ' '))
-                            if not db_item:
-                                for cat_key, item in product_catalog.items():
-                                    if label in cat_key or label.replace('_', ' ') in cat_key:
-                                        db_item = item
-                                        break
-                                        
-                            p_id = db_item['id'] if db_item else f"temp_{label}"
-                            p_name = db_item['name'] if db_item else label.replace('_', ' ').title()
-                            p_price = db_item['price'] if db_item else 1.99
-                            
-                            if p_id not in cart:
-                                cart[p_id] = {'name': p_name, 'price': p_price, 'qty': 1}
-                                print(f"[CART] Hybrid DINO matched: {p_name} (Similarity: {best_similarity:.2f}) - Added to cart")
-                                receipt_id = None
+                            # Match if similarity is high
+                            if best_similarity >= 0.52:
+                                new_detections.append({
+                                    'label': winning_class,
+                                    'bbox': [rx1, ry1, rx2, ry2],
+                                    'sim': best_similarity
+                                })
                                 
+                                label = winning_class.lower()
+                                db_item = product_catalog.get(label) or product_catalog.get(label.replace('_', ' '))
+                                if not db_item:
+                                    for cat_key, item in product_catalog.items():
+                                        if label in cat_key or label.replace('_', ' ') in cat_key:
+                                            db_item = item
+                                            break
+                                            
+                                p_id = db_item['id'] if db_item else f"temp_{label}"
+                                p_name = db_item['name'] if db_item else label.replace('_', ' ').title()
+                                p_price = db_item['price'] if db_item else 1.99
+                                
+                                if p_id not in cart:
+                                    cart[p_id] = {'name': p_name, 'price': p_price, 'qty': 1}
+                                    print(f"[CART] Hybrid DINO matched: {p_name} (Similarity: {best_similarity:.2f}) - Added to cart")
+                                    receipt_id = None
+                                    
                 current_detections = new_detections
             except Exception as e:
                 pass

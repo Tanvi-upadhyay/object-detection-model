@@ -25,11 +25,8 @@ brain/
 
 # Ignore local visual checkout models and datasets (these run on host machine)
 dataset-new/
-dino_faiss/
 swiftcart_runs/
-yolov8n.pt
 *.jpg
 *.png
-*.pkl
-*.index
 *.log
+

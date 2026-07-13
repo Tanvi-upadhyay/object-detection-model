@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+faiss-cpu
+pillow
+numpy
+torch
+torchvision
+ultralytics
+opencv-python-headless

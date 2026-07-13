@@ -13,7 +13,8 @@ def main():
     print("=== DINOv2 + FAISS Dataset Indexer ===")
     
     # 1. Define and check paths
-    dataset_dir = os.path.abspath("dataset-new")
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    dataset_dir = os.path.abspath(os.path.join(script_dir, "..", "dataset-new"))
     yaml_path = os.path.join(dataset_dir, "dataset.yaml")
     
     if not os.path.exists(dataset_dir):
@@ -151,26 +152,36 @@ def main():
                 
             cropped_img = img.crop((x1, y1, x2, y2))
             
-            # Apply DINO transforms and run inference
-            try:
-                img_tensor = transform(cropped_img).unsqueeze(0).to(device)
-                with torch.no_grad():
-                    feature = model(img_tensor)
-                
-                # Normalize features to unit length for Cosine Similarity (Inner Product)
-                feature = feature / feature.norm(dim=-1, keepdim=True)
-                feature_np = feature[0].cpu().numpy()
-                
-                embeddings.append(feature_np)
-                metadata.append({
-                    "class_id": class_id,
-                    "class_name": class_names.get(class_id, f"class_{class_id}"),
-                    "image_name": img_name,
-                    "box": (x1, y1, x2, y2)
-                })
-                indexed_count += 1
-            except Exception as e:
-                print(f"  [Error] Failed to process crop {box_idx} of {img_name}: {e}")
+            # Extract features for multiple rotations to achieve rotation invariance
+            # (0, 45, 90, 135, 180, 225, 270, 315 degrees)
+            angles = [0, 45, 90, 135, 180, 225, 270, 315]
+            for angle in angles:
+                try:
+                    if angle == 0:
+                        rotated_img = cropped_img
+                    else:
+                        # Rotate and expand the canvas, filling empty corners with black
+                        rotated_img = cropped_img.rotate(angle, expand=True, fillcolor=(0, 0, 0))
+                        
+                    img_tensor = transform(rotated_img).unsqueeze(0).to(device)
+                    with torch.no_grad():
+                        feature = model(img_tensor)
+                    
+                    # Normalize features to unit length for Cosine Similarity (Inner Product)
+                    feature = feature / feature.norm(dim=-1, keepdim=True)
+                    feature_np = feature[0].cpu().numpy()
+                    
+                    embeddings.append(feature_np)
+                    metadata.append({
+                        "class_id": class_id,
+                        "class_name": class_names.get(class_id, f"class_{class_id}"),
+                        "image_name": f"{img_name}_rot{angle}",
+                        "box": (x1, y1, x2, y2),
+                        "angle": angle
+                    })
+                    indexed_count += 1
+                except Exception as e:
+                    print(f"  [Error] Failed to process crop {box_idx} (angle {angle}) of {img_name}: {e}")
                 
         if (idx + 1) % 20 == 0 or (idx + 1) == len(image_files):
             print(f"  Processed {idx + 1}/{len(image_files)} images (Extracted {indexed_count} object embeddings)...")
