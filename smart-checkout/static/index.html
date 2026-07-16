@@ -3,56 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartCheckout AI - DINOv2 + FAISS Similarity Search</title>
-    <!-- Google Fonts: Inter & Outfit -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <title>Smart Checkout</title>
+    <!-- Google Fonts: IBM Plex Serif & Plus Jakarta Sans (Google Sans) -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- CSS Stylesheet -->
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1.4">
 </head>
 <body>
     <div class="app-container">
-        <!-- Main Header -->
-        <header class="app-header">
-            <div class="header-brand">
-                <i class="fa-solid fa-cash-register logo-icon"></i>
-                <div class="brand-text">
-                    <h1>SmartCheckout <span class="neon-text">AI</span></h1>
-                    <p>Real-time DINOv2 & FAISS Image Classification</p>
-                </div>
-            </div>
-            <div class="header-status">
-                <span class="badge model-badge">
-                    <i class="fa-solid fa-brain"></i> DINOv2 (ViT-S/14) + FAISS
-                </span>
-                <span id="connectionStatus" class="status-indicator loading">
-                    <span class="status-dot"></span> Checking API...
-                </span>
-            </div>
-        </header>
-
         <!-- Main Workspace Grid -->
         <main class="workspace-grid">
             
             <!-- Left Side: Live Webcam Feed -->
             <section class="card camera-card">
-                <div class="card-header">
-                    <h2><i class="fa-solid fa-camera header-icon"></i> Live Camera Feed</h2>
-                    <div class="scanning-loader" id="scanScanner" style="display: none;">
-                        <span class="pulse-ring"></span> Scanning...
-                    </div>
-                </div>
-                
-                <div class="camera-select-container">
-                    <label for="cameraSelect" class="select-label"><i class="fa-solid fa-video"></i> Video Source</label>
-                    <select id="cameraSelect" class="camera-select">
-                        <option value="">Default Camera</option>
-                    </select>
-                </div>
-                
                 <div class="video-container">
                     <video id="webcamVideo" autoplay playsinline muted style="display: none;"></video>
+                    <!-- Floating scan status loader inside the video frame -->
+                    <div class="scanning-loader" id="scanScanner" style="display: none; position: absolute; top: 15px; right: 15px; background: rgba(15,23,42,0.85); backdrop-filter: blur(4px); padding: 6px 12px; border-radius: 20px; border: 1px solid rgba(42, 111, 151, 0.2); z-index: 10;">
+                        <span class="pulse-ring"></span> Active...
+                    </div>
                     <canvas id="displayCanvas"></canvas>
                     
                     <div class="fallback-overlay" id="fallbackOverlay">
@@ -62,62 +33,21 @@
                             <i class="fa-solid fa-video"></i> Initialize Camera
                         </button>
                     </div>
-                </div>
 
-                <!-- Camera Controls Footer -->
-                <div class="controls-panel">
-                    <div class="btn-group">
-                        <button id="btnStopCamera" class="btn btn-secondary" disabled>
-                            <i class="fa-solid fa-video-slash"></i> Stop
-                        </button>
-                        <button id="btnScan" class="btn btn-accent" disabled>
-                            <i class="fa-solid fa-expand"></i> Scan Frame
-                        </button>
-                    </div>
-                    
-                    <div class="toggle-control">
-                        <span class="toggle-label">Continuous Auto-Scan</span>
-                        <label class="switch">
-                            <input type="checkbox" id="chkAutoScan" checked disabled>
-                            <span class="slider round"></span>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="tip-box">
-                    <i class="fa-solid fa-info-circle info-icon"></i>
-                    <span>Place products in camera view. YOLOv8 locates them, DINOv2+FAISS classifies them, and you can add them to the cart.</span>
                 </div>
             </section>
             
-            <!-- Right Side: Live Tray Scanner & Shopping Cart -->
+            <!-- Right Side: Shopping Cart -->
             <div class="right-panel">
-                <!-- Live Tray Scanner Card -->
-                <section class="card scanner-card">
-                    <div class="card-header">
-                        <h2><i class="fa-solid fa-expand header-icon"></i> Live Tray Scanner</h2>
-                        <span class="badge" id="trayCount">0 items detected</span>
-                    </div>
-                    
-                    <div class="tray-list-container" id="trayList">
-                        <div class="empty-state">
-                            <i class="fa-solid fa-expand placeholder-icon"></i>
-                            <p>No products currently detected on the tray.</p>
-                        </div>
-                    </div>
-                    
-                    <button id="btnAddTrayToCart" class="btn btn-accent" style="width: 100%; justify-content: center;" disabled>
-                        <i class="fa-solid fa-cart-plus"></i> Add Scanned Items to Cart
-                    </button>
-                </section>
-                
                 <!-- Shopping Cart Card -->
                 <section class="card cart-card">
                     <div class="card-header">
-                        <h2><i class="fa-solid fa-shopping-cart header-icon"></i> Checkout Cart</h2>
-                        <button id="btnClearCart" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 0.75rem;">
-                            <i class="fa-solid fa-trash-can"></i> Clear
-                        </button>
+                        <h2>Smart Checkout</h2>
+                        <div style="display: flex; gap: 8px;">
+                            <button id="btnClearCart" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 0.75rem;">
+                                <i class="fa-solid fa-arrow-rotate-left"></i> Start Over
+                            </button>
+                        </div>
                     </div>
                     
                     <div class="cart-items-container" id="cartList">
@@ -138,17 +68,63 @@
                         </div>
                         <div class="summary-row total-row">
                             <span>Total Amount</span>
-                            <span id="cartTotal">$0.00</span>
+                            <span id="cartTotal" class="total-price">$0.00</span>
                         </div>
                     </div>
                     
-                    <button id="btnCheckout" class="btn btn-primary" style="width: 100%; justify-content: center; font-size: 1rem; padding: 12px;" disabled>
+                    <button id="btnCheckout" class="btn btn-primary btn-checkout-kiosk" style="width: 100%; justify-content: center;" disabled>
                         <i class="fa-solid fa-credit-card"></i> Pay & Checkout Now
                     </button>
                 </section>
             </div>
         </main>
-        
+
+        <!-- Collapsible Admin Panel Drawer -->
+        <div class="admin-panel-drawer" id="adminDrawer" style="display: none;">
+            <div class="admin-drawer-content">
+                <h3><i class="fa-solid fa-sliders"></i> Kiosk Configs</h3>
+                
+                <div class="form-group">
+                    <label>Continuous Auto-Scan</label>
+                    <label class="switch">
+                        <input type="checkbox" id="chkAutoScan" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+                
+                <div class="form-group">
+                    <button id="btnScan" class="btn btn-secondary btn-sm" style="width: 100%; justify-content: center;" disabled>
+                        <i class="fa-solid fa-expand"></i> Capture Manual Frame
+                    </button>
+                </div>
+
+                <div class="form-group" style="margin-top: 10px;">
+                    <span class="badge model-badge" style="width: 100%; justify-content: center;">
+                        <i class="fa-solid fa-brain"></i> DINOv2 (ViT-S/14) + FAISS
+                    </span>
+                </div>
+                
+                <hr style="border: none; border-top: 1px solid rgba(15,23,42,0.1); margin: 15px 0;">
+                
+                <h4 style="margin-bottom: 10px; font-size: 0.9rem; color: var(--text-primary);"><i class="fa-solid fa-graduation-cap"></i> Train New Product</h4>
+                <div class="form-group">
+                    <input type="text" id="trainName" style="width: 100%; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px;" placeholder="Product Name (e.g. Red Bull)">
+                </div>
+                <div class="form-group">
+                    <input type="number" id="trainPrice" style="width: 100%; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px;" placeholder="Price (e.g. 15.00)" step="0.01">
+                </div>
+                <div class="form-group">
+                    <input type="file" id="trainImage" style="width: 100%; font-size: 0.8rem;" accept="image/jpeg, image/png">
+                </div>
+                <div class="form-group">
+                    <button id="btnTrain" class="btn btn-primary btn-sm" style="width: 100%; justify-content: center;">
+                        <i class="fa-solid fa-upload"></i> Train Zero-Shot Model
+                    </button>
+                    <div id="trainStatus" style="font-size: 0.8rem; margin-top: 8px; text-align: center; font-weight: 600;"></div>
+                </div>
+            </div>
+        </div>
+
         <!-- Payment/Receipt Modal (Hidden by default) -->
         <div class="modal-overlay" id="checkoutModal" style="display: none;">
             <div class="modal-content card">
@@ -166,11 +142,9 @@
             </div>
         </div>
         
-        <!-- App Footer -->
-        <footer class="app-footer">
-            <p>SmartCheckout system utilizes dense embedding representations from foundation models. No training epochs required.</p>
-        </footer>
     </div>
+    
+    <!-- Settings button removed -->
 
     <!-- JS Scripts -->
     <script>
@@ -182,22 +156,26 @@
         const ctx = canvas.getContext('2d');
         
         const btnStartCamera = document.getElementById('btnStartCamera');
-        const btnStopCamera = document.getElementById('btnStopCamera');
+        const btnToggleCamera = document.getElementById('btnToggleCamera');
         const btnScan = document.getElementById('btnScan');
         const chkAutoScan = document.getElementById('chkAutoScan');
         const cameraSelect = document.getElementById('cameraSelect');
         
         const connectionStatus = document.getElementById('connectionStatus');
         const fallbackOverlay = document.getElementById('fallbackOverlay');
+        const cameraControlsOverlay = document.getElementById('cameraControlsOverlay');
         const scanScanner = document.getElementById('scanScanner');
         
-        // Tray & Cart UI References
-        const trayList = document.getElementById('trayList');
-        const trayCount = document.getElementById('trayCount');
-        const btnAddTrayToCart = document.getElementById('btnAddTrayToCart');
+        // Admin toggle references
+        const btnToggleSettings = document.getElementById('btnToggleSettings');
+        const adminDrawer = document.getElementById('adminDrawer');
         
+        // Cart UI References
         const cartList = document.getElementById('cartList');
         const cartSubtotal = document.getElementById('cartSubtotal');
+        // History elements removed
+        
+        let cartHistory = JSON.parse(localStorage.getItem('cartHistory')) || [];
         const cartTax = document.getElementById('cartTax');
         const cartTotal = document.getElementById('cartTotal');
         const btnClearCart = document.getElementById('btnClearCart');
@@ -215,8 +193,6 @@
         let scanInterval = null;
         let activeDetections = [];
         let shoppingCart = {}; // Map of SKU -> {sku, name, price, qty}
-        let currentTrayState = {}; // SKU -> stabilized count on tray
-        let trayFlickerCounter = {}; // SKU -> consecutive frames missing from tray
         
         // 1. Health check connection loop
         async function checkApiHealth() {
@@ -224,17 +200,23 @@
                 const res = await fetch(`${API_URL}/api/health`);
                 const data = await res.json();
                 if (data.status === 'healthy') {
-                    connectionStatus.className = 'status-indicator healthy';
-                    connectionStatus.innerHTML = '<span class="status-dot"></span> Backend: Connected';
+                    if (connectionStatus) {
+                        connectionStatus.className = 'status-indicator healthy';
+                        connectionStatus.innerHTML = '<span class="status-dot"></span> Backend: Connected';
+                    }
                     btnScan.disabled = !active;
                     chkAutoScan.disabled = false;
                 } else {
-                    connectionStatus.className = 'status-indicator loading';
-                    connectionStatus.innerHTML = `<span class="status-dot"></span> Backend: Model Loading (${data.device})`;
+                    if (connectionStatus) {
+                        connectionStatus.className = 'status-indicator loading';
+                        connectionStatus.innerHTML = `<span class="status-dot"></span> Backend: Model Loading (${data.device})`;
+                    }
                 }
             } catch (err) {
-                connectionStatus.className = 'status-indicator offline';
-                connectionStatus.innerHTML = '<span class="status-dot"></span> Backend: Offline';
+                if (connectionStatus) {
+                    connectionStatus.className = 'status-indicator offline';
+                    connectionStatus.innerHTML = '<span class="status-dot"></span> Backend: Offline';
+                }
             }
         }
         
@@ -243,6 +225,7 @@
         
         // 2. Enumerate video devices and populate dropdown
         async function updateCameraList() {
+            if (!cameraSelect) return;
             try {
                 const devices = await navigator.mediaDevices.enumerateDevices();
                 const videoDevices = devices.filter(device => device.kind === 'videoinput');
@@ -281,7 +264,7 @@
         // 3. Camera control logic
         async function startCamera() {
             try {
-                const selectedDeviceId = cameraSelect.value;
+                const selectedDeviceId = cameraSelect ? cameraSelect.value : '';
                 const constraints = {
                     video: { 
                         width: { ideal: 640 }, 
@@ -303,8 +286,13 @@
                     canvas.width = video.videoWidth;
                     canvas.height = video.videoHeight;
                     active = true;
+                    
                     fallbackOverlay.style.display = 'none';
-                    btnStopCamera.disabled = false;
+                    if (cameraControlsOverlay) cameraControlsOverlay.style.display = 'flex';
+                    if (btnToggleCamera) {
+                        btnToggleCamera.innerHTML = '<i class="fa-solid fa-video-slash"></i> Stop Camera';
+                        btnToggleCamera.className = 'btn btn-secondary btn-sm';
+                    }
                     btnScan.disabled = false;
                     chkAutoScan.disabled = false;
                     
@@ -325,16 +313,28 @@
             }
             active = false;
             video.srcObject = null;
+            
             fallbackOverlay.style.display = 'flex';
-            btnStopCamera.disabled = true;
+            if (cameraControlsOverlay) cameraControlsOverlay.style.display = 'none';
+            if (btnToggleCamera) {
+                btnToggleCamera.innerHTML = '<i class="fa-solid fa-video"></i> Start Camera';
+                btnToggleCamera.className = 'btn btn-accent btn-sm';
+            }
             btnScan.disabled = true;
             stopScanningLoop();
             
             // Clear bounding boxes
             activeDetections = [];
-            updateTrayUI();
             
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        
+        async function toggleCamera() {
+            if (active) {
+                stopCamera();
+            } else {
+                await startCamera();
+            }
         }
         
         // 4. Drawing loop (Webcam Render + Dynamic Bounding Box Overlay)
@@ -354,11 +354,8 @@
                 ctx.strokeStyle = isUnknown ? "#ff3366" : "#00ff88";
                 ctx.lineWidth = 3;
                 
-                if (isUnknown) {
-                    ctx.setLineDash([6, 6]); // Dashed box for low confidence
-                } else {
-                    ctx.setLineDash([]);
-                }
+                // Draw solid bounding boxes for all items, including unknown ones
+                ctx.setLineDash([]); 
                 
                 ctx.strokeRect(x1, y1, w, h);
                 ctx.setLineDash([]); // Reset dashed lines
@@ -394,7 +391,6 @@
                 const data = await response.json();
                 if (data.success) {
                     activeDetections = data.detections || [];
-                    updateTrayUI();
                     syncCartWithTray();
                 }
             } catch (err) {
@@ -432,34 +428,21 @@
             }
         }
 
-        // Helper to automatically add scanned items to cart on discovery (keeps max frequency)
+        // Helper to automatically add scanned items to cart on discovery (added once per unique item)
         function syncCartWithTray() {
-            // Count occurrences of each SKU in the current frame
-            let rawCounts = {};
-            activeDetections.forEach(det => {
-                if (det.label === "Unknown Item") return;
-                rawCounts[det.sku] = (rawCounts[det.sku] || 0) + 1;
-            });
-            
             let shouldBeep = false;
             
-            // Sync counts using Max-Frequency accumulation
-            Object.keys(rawCounts).forEach(sku => {
-                const count = rawCounts[sku];
-                if (shoppingCart[sku]) {
-                    // Update quantity to the maximum number of items simultaneously seen so far
-                    if (count > shoppingCart[sku].qty) {
-                        shoppingCart[sku].qty = count;
-                        shouldBeep = true;
-                    }
-                } else {
-                    // First time seeing this item: find details and add
-                    const det = activeDetections.find(d => d.sku === sku);
+            activeDetections.forEach(det => {
+                if (det.label === "Unknown Item") return;
+                const sku = det.sku;
+                
+                // Only add if the item is not already in the cart (same as realtime_checkout.py)
+                if (!shoppingCart[sku]) {
                     shoppingCart[sku] = {
                         sku: sku,
                         name: det.label,
                         price: det.price,
-                        qty: count
+                        qty: 1
                     };
                     shouldBeep = true;
                 }
@@ -472,66 +455,11 @@
             updateCartUI();
         }
         
-        // 6. Live Tray UI update
         function updateTrayUI() {
-            trayCount.innerText = `${activeDetections.length} items detected`;
-            
-            if (activeDetections.length === 0) {
-                trayList.innerHTML = `
-                    <div class="empty-state">
-                        <i class="fa-solid fa-expand placeholder-icon"></i>
-                        <p>No products currently detected on the tray.</p>
-                    </div>`;
-                btnAddTrayToCart.disabled = true;
-                return;
-            }
-            
-            trayList.innerHTML = activeDetections.map(det => {
-                const isUnknown = det.label === "Unknown Item";
-                const classBadge = isUnknown ? 'badge-danger' : 'badge-success';
-                const priceText = isUnknown ? '--' : `$${det.price.toFixed(2)}`;
-                
-                return `
-                    <div class="tray-item ${isUnknown ? 'unknown-border' : ''}">
-                        <div class="tray-item-info">
-                            <span class="tray-item-name">${det.label}</span>
-                            <span class="tray-item-sku">${det.sku}</span>
-                        </div>
-                        <div class="tray-item-meta">
-                            <span class="tray-badge ${classBadge}">${det.confidence}% Match</span>
-                            <span class="tray-item-price">${priceText}</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            
-            // Only enable button if there's at least one known item
-            const hasKnown = activeDetections.some(d => d.label !== "Unknown Item");
-            btnAddTrayToCart.disabled = !hasKnown;
+            // Stubbed out for UI simplification. Canvas overlays represent live state.
         }
         
         // 7. Cart State Management
-        function addTrayToCart() {
-            activeDetections.forEach(det => {
-                // Ignore unknown items in checkout totals
-                if (det.label === "Unknown Item") return;
-                
-                const key = det.sku;
-                if (shoppingCart[key]) {
-                    shoppingCart[key].qty += 1;
-                } else {
-                    shoppingCart[key] = {
-                        sku: det.sku,
-                        name: det.label,
-                        price: det.price,
-                        qty: 1
-                    };
-                }
-            });
-            
-            updateCartUI();
-        }
-        
         function incrementCartItem(sku) {
             if (shoppingCart[sku]) {
                 shoppingCart[sku].qty += 1;
@@ -549,6 +477,7 @@
             updateCartUI();
         }
         
+        // 8. Checkout Receipt modal
         function clearCart() {
             shoppingCart = {};
             updateCartUI();
@@ -578,14 +507,6 @@
                     </div>
                     <div class="cart-item-controls">
                         <span class="cart-item-qty">Qty: ${item.qty}</span>
-                        <div class="qty-btn-group" style="display: flex; gap: 4px;">
-                            <button class="btn btn-secondary btn-icon-sm" onclick="decrementCartItem('${item.sku}')">
-                                <i class="fa-solid fa-minus"></i>
-                            </button>
-                            <button class="btn btn-secondary btn-icon-sm" onclick="incrementCartItem('${item.sku}')">
-                                <i class="fa-solid fa-plus"></i>
-                            </button>
-                        </div>
                     </div>
                 </div>
             `).join('');
@@ -605,7 +526,6 @@
             btnCheckout.disabled = false;
         }
         
-        // 8. Checkout Receipt modal
         function performCheckout() {
             const items = Object.values(shoppingCart);
             const txnId = `TXN-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -630,7 +550,7 @@
             
             receiptContent.innerHTML = `
                 <div class="receipt-header">
-                    <h4>SMARTCHECKOUT STORE</h4>
+                    <h4>SWIFTCART KIOSK</h4>
                     <p>Vector Identification POS Terminal #01</p>
                 </div>
                 <div class="receipt-meta">
@@ -670,6 +590,27 @@
                 </table>
             `;
             
+            // Save to Cart History
+            const dateOnly = new Date().toLocaleDateString();
+            const timeOnly = new Date().toLocaleTimeString();
+            const newTxn = {
+                id: txnId,
+                date: dateOnly,
+                time: timeOnly,
+                items: items,
+                total: total,
+                timestamp: Date.now()
+            };
+            cartHistory.unshift(newTxn);
+            localStorage.setItem('cartHistory', JSON.stringify(cartHistory));
+            
+            // Post transaction to backend server
+            fetch(`${API_URL}/api/transactions`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newTxn)
+            }).catch(err => console.error("Error logging transaction to server:", err));
+            
             // Show modal
             checkoutModal.style.display = 'flex';
         }
@@ -690,9 +631,8 @@
         
         // 9. Event Listeners
         btnStartCamera.addEventListener('click', startCamera);
-        btnStopCamera.addEventListener('click', stopCamera);
+        if (btnToggleCamera) btnToggleCamera.addEventListener('click', toggleCamera);
         btnScan.addEventListener('click', captureAndClassify);
-        btnAddTrayToCart.addEventListener('click', addTrayToCart);
         btnClearCart.addEventListener('click', clearCart);
         btnCheckout.addEventListener('click', performCheckout);
         
@@ -700,6 +640,8 @@
             checkoutModal.style.display = 'none';
             clearCart();
         });
+        
+        // History event listeners and function removed
         
         chkAutoScan.addEventListener('change', (e) => {
             if (e.target.checked) {
@@ -709,13 +651,110 @@
             }
         });
         
-        cameraSelect.addEventListener('change', async () => {
-            if (active) {
-                stopCamera();
-                await startCamera();
+        if (btnToggleSettings) {
+            btnToggleSettings.addEventListener('click', () => {
+                if (adminDrawer.style.display === 'none') {
+                    adminDrawer.style.display = 'block';
+                } else {
+                    adminDrawer.style.display = 'none';
+                }
+            });
+        }
+        
+        if (cameraSelect) {
+            cameraSelect.addEventListener('change', async () => {
+                if (active) {
+                    stopCamera();
+                    await startCamera();
+                }
+            });
+        }
+        
+        // Training logic
+        const btnTrain = document.getElementById('btnTrain');
+        const trainName = document.getElementById('trainName');
+        const trainPrice = document.getElementById('trainPrice');
+        const trainImage = document.getElementById('trainImage');
+        const trainStatus = document.getElementById('trainStatus');
+
+        btnTrain.addEventListener('click', async () => {
+            const name = trainName.value.trim();
+            const price = parseFloat(trainPrice.value);
+            const file = trainImage.files[0];
+            
+            if (!name || isNaN(price) || !file) {
+                trainStatus.style.color = '#ff3366';
+                trainStatus.innerText = 'Please provide name, price, and image.';
+                return;
+            }
+            
+            trainStatus.style.color = 'var(--text-primary)';
+            trainStatus.innerText = 'Extracting DINO vector...';
+            btnTrain.disabled = true;
+            
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const base64Img = e.target.result;
+                try {
+                    const res = await fetch(`${API_URL}/api/train`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ image: base64Img, name: name, price: price })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        trainStatus.style.color = 'var(--neon-green)';
+                        trainStatus.innerText = `Success! ${data.sku}`;
+                        trainName.value = '';
+                        trainPrice.value = '';
+                        trainImage.value = '';
+                    } else {
+                        trainStatus.style.color = '#ff3366';
+                        trainStatus.innerText = 'Error training product.';
+                    }
+                } catch (err) {
+                    trainStatus.style.color = '#ff3366';
+                    trainStatus.innerText = 'Network error.';
+                }
+                btnTrain.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Sync camera controls from Admin dashboard via LocalStorage
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'kiosk_camera_active') {
+                const activeState = e.newValue === 'true';
+                if (activeState && !active) {
+                    startCamera();
+                } else if (!activeState && active) {
+                    stopCamera();
+                }
+            }
+            if (e.key === 'kiosk_camera_device_id') {
+                const deviceId = e.newValue;
+                if (cameraSelect) {
+                    cameraSelect.value = deviceId;
+                }
+                if (active) {
+                    stopCamera();
+                    startCamera();
+                }
             }
         });
         
+        // Load initial synced state if set by admin
+        const initialCameraActive = localStorage.getItem('kiosk_camera_active');
+        const initialCameraDevice = localStorage.getItem('kiosk_camera_device_id');
+        if (initialCameraDevice && cameraSelect) {
+            cameraSelect.value = initialCameraDevice;
+        }
+        if (initialCameraActive === 'true') {
+            startCamera();
+        } else if (initialCameraActive === 'false' && active) {
+            stopCamera();
+        }
+
         updateCameraList();
     </script>
 </body>

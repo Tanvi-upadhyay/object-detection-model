@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Checkout Admin</title>
+    <!-- Google Fonts: IBM Plex Serif & Plus Jakarta Sans (Google Sans) -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="admin_styles.css?v=1.2">
+</head>
+<body>
+
+    <!-- 1. AUTHENTICATION MODULE -->
+    <div class="auth-container" id="authContainer">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>Smart Checkout Admin</h1>
+                <p>Provide credentials to enter dashboard</p>
+            </div>
+            
+            <div class="form-group">
+                <label for="userid">User ID</label>
+                <input type="text" id="userid" class="form-control" placeholder="Enter Admin User ID">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="password" class="form-control" placeholder="Enter Password">
+                    <button class="eye-btn" id="btnTogglePassword" type="button">
+                        <i class="fa-solid fa-eye" id="eyeIcon"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="auth-error" id="authError">Invalid User ID or Password!</div>
+            
+            <button class="btn btn-primary" id="btnLogin" style="width: 100%;">
+                <i class="fa-solid fa-right-to-bracket"></i> Authenticate Dashboard
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. MAIN DASHBOARD FRAME -->
+    <div class="dashboard-wrapper" id="dashboardContainer" style="display: none;">
+        <!-- Left Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h2><i class="fa-solid fa-cart-shopping"></i> Smart Checkout</h2>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a class="nav-item active" data-tab="tab-train"><i class="fa-solid fa-upload"></i> Zero-Shot Training</a></li>
+                <li><a class="nav-item" data-tab="tab-history"><i class="fa-solid fa-clock-rotate-left"></i> History Logs</a></li>
+                <li><a class="nav-item" data-tab="tab-camera"><i class="fa-solid fa-camera"></i> Camera Settings</a></li>
+            </ul>
+            
+            <button class="btn btn-logout" id="btnLogout" style="margin-top: auto; justify-content: center; width: 100%;">
+                <i class="fa-solid fa-power-off"></i> Logout
+            </button>
+        </aside>
+
+        <!-- Right Main Viewport -->
+        <main class="main-content">
+            <header class="header">
+                <h1 id="currentTabTitle">Zero-Shot Training</h1>
+                <div class="user-profile">
+                    <span>Admin Terminal #01</span>
+                </div>
+            </header>
+
+            <!-- Tab 2: Zero-Shot Product Training -->
+            <section class="tab-content active" id="tab-train">
+                <div class="train-grid">
+                    <!-- Left side: Dropzone & Info -->
+                    <div class="card-body-controls" style="gap: 15px;">
+                        <h3 style="font-family: var(--font-display); font-weight: 700;">Train Product Representations</h3>
+                        <p style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.5; margin-bottom: 5px;">
+                            Configure and upload new products. Select multiple image files at once to queue and index them into the DINOv2 + FAISS vector database.
+                        </p>
+                        
+                        <input type="file" id="trainImage" accept="image/jpeg, image/png" style="display: none;" multiple>
+                        <div class="dropzone-container" id="dropzone" style="flex-grow: 1; min-height: 200px;">
+                            <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
+                            <h4 style="font-family: var(--font-display);">Drag & Drop Product Images</h4>
+                            <p style="color: var(--text-secondary); font-size: 0.8rem;">Select or drop one or multiple images</p>
+                        </div>
+                    </div>
+
+                    <!-- Right side: Batch Training Queue -->
+                    <div class="card-body-controls" style="gap: 15px; height: 100%; overflow: hidden;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; flex-shrink: 0;">
+                            <h3 style="font-family: var(--font-display); font-weight: 700; font-size: 1.15rem;">Training Queue</h3>
+                            <button class="btn btn-logout" id="btnClearQueue" style="font-size: 0.75rem; padding: 6px 12px; border-radius: 6px; display: none; margin-top: 0; width: auto; height: auto;">
+                                Clear Queue
+                            </button>
+                        </div>
+                        
+                        <!-- List container -->
+                        <div class="batch-train-list" id="batchTrainQueue" style="flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 15px;">
+                            <div style="text-align: center; color: var(--text-secondary); padding: 40px 10px; display: flex; flex-direction: column; gap: 10px; justify-content: center; align-items: center; height: 100%;">
+                                <i class="fa-solid fa-images" style="font-size: 2.5rem; opacity: 0.4;"></i>
+                                <p style="font-size: 0.9rem;">No products queued. Upload images on the left to begin.</p>
+                            </div>
+                        </div>
+
+                        <!-- Train action bar -->
+                        <div id="batchActionsBar" style="display: none; border-top: 1px solid var(--border-color); padding-top: 15px; flex-shrink: 0;">
+                            <button class="btn btn-primary" id="btnTrainAll" style="width: 100%;">
+                                <i class="fa-solid fa-graduation-cap"></i> Extract & Index Queue (<span id="queueCountSpan">0</span> Items)
+                            </button>
+                            <div id="batchTrainStatus" style="font-size: 0.85rem; margin-top: 10px; font-weight: 600; text-align: center; color: var(--text-primary);"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 3: Persistent Transaction Logs -->
+            <section class="tab-content" id="tab-history">
+                <div class="filter-bar">
+                    <h3 style="font-family: var(--font-display); font-weight: 700;">Checkout Log History</h3>
+                    <div class="btn-group">
+                        <button class="btn-filter active" data-filter="all">All</button>
+                        <button class="btn-filter" data-filter="day">Daily</button>
+                        <button class="btn-filter" data-filter="week">Weekly</button>
+                        <button class="btn-filter" data-filter="month">Monthly</button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="table" id="txnTable">
+                        <thead>
+                            <tr>
+                                <th>Transaction ID</th>
+                                <th>Date & Time</th>
+                                <th>Quantity Count</th>
+                                <th>Grand Total Amount</th>
+                                <th>Receipt</th>
+                            </tr>
+                        </thead>
+                        <tbody id="txnTableBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Tab 4: Kiosk Camera Controls -->
+            <section class="tab-content" id="tab-camera">
+                <div class="camera-card-layout">
+                    <div class="camera-preview-box">
+                        <video id="adminLocalVideo" autoplay playsinline muted style="display: none;"></video>
+                        <div class="camera-preview-fallback" id="adminLocalFallback">
+                            <i class="fa-solid fa-video-slash"></i>
+                            <p>Admin Camera Preview Offline</p>
+                            <button class="btn btn-primary btn-sm" id="btnToggleLocalPreview">
+                                Toggle Local Test Preview
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card-body-controls">
+                        <h3 style="font-family: var(--font-display); font-weight: 700;"><i class="fa-solid fa-sliders"></i> Remote Camera Controls</h3>
+                        <p style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.5;">Select camera device index and toggle scanning status. Updates propagate automatically to the kiosk screen via localized storage triggers.</p>
+                        
+                        <div class="form-group">
+                            <label for="cameraSelect">Choose Webcam Device</label>
+                            <select id="cameraSelect" class="form-control" style="background-color: var(--bg-input);">
+                                <option value="">Integrated Camera</option>
+                            </select>
+                        </div>
+
+                        <div style="display: flex; gap: 15px; margin-top: 10px;">
+                            <button class="btn btn-primary" id="btnStartKioskCamera" style="flex: 1;">
+                                <i class="fa-solid fa-play"></i> Start Kiosk Camera
+                            </button>
+                            <button class="btn btn-logout" id="btnStopKioskCamera" style="flex: 1; border: 1px solid rgba(239, 68, 68, 0.2);">
+                                <i class="fa-solid fa-stop"></i> Stop Kiosk Camera
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Details Modal -->
+    <div class="modal-overlay" id="txnModal" style="display: none;">
+        <div class="modal-content" style="max-width: 500px; width: 90%; background: #ffffff; color: #111; padding: 30px; border-radius: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #ccc; padding-bottom: 15px;">
+                <h3 style="font-family: var(--font-display); font-weight: 700; color: #111;"><i class="fa-solid fa-file-invoice"></i> Transaction Receipt</h3>
+                <button id="btnCloseTxnModal" style="background: none; border: none; font-size: 1.5rem; color: #666; cursor: pointer; outline: none;">&times;</button>
+            </div>
+            <div id="receiptModalBody">
+                <!-- Receipt tables -->
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Logic -->
+    <script>
+        const API_URL = window.location.origin;
+
+        // Dom references
+        const authContainer = document.getElementById('authContainer');
+        const dashboardContainer = document.getElementById('dashboardContainer');
+        const useridInput = document.getElementById('userid');
+        const passwordInput = document.getElementById('password');
+        const btnLogin = document.getElementById('btnLogin');
+        const btnLogout = document.getElementById('btnLogout');
+        const authError = document.getElementById('authError');
+        const btnTogglePassword = document.getElementById('btnTogglePassword');
+        const eyeIcon = document.getElementById('eyeIcon');
+
+        // Sidebar Navigation
+        const navItems = document.querySelectorAll('.nav-item');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const currentTabTitle = document.getElementById('currentTabTitle');
+
+        // Stats UI
+        const statRevenue = document.getElementById('statRevenue');
+        const statSales = document.getElementById('statSales');
+        const statAverage = document.getElementById('statAverage');
+
+        // Training
+        const trainImage = document.getElementById('trainImage');
+        const dropzone = document.getElementById('dropzone');
+        let trainedImageBase64 = '';
+
+        // History
+        const txnTableBody = document.getElementById('txnTableBody');
+        const filterBtns = document.querySelectorAll('.btn-filter');
+        let transactionsList = [];
+        let currentFilter = 'all';
+
+        // Camera
+        const cameraSelect = document.getElementById('cameraSelect');
+        const btnStartKioskCamera = document.getElementById('btnStartKioskCamera');
+        const btnStopKioskCamera = document.getElementById('btnStopKioskCamera');
+        const btnToggleLocalPreview = document.getElementById('btnToggleLocalPreview');
+        const adminLocalVideo = document.getElementById('adminLocalVideo');
+        const adminLocalFallback = document.getElementById('adminLocalFallback');
+        let localPreviewStream = null;
+
+        // Modal
+        const txnModal = document.getElementById('txnModal');
+        const btnCloseTxnModal = document.getElementById('btnCloseTxnModal');
+        const receiptModalBody = document.getElementById('receiptModalBody');
+
+        // Toggle Password Visibility
+        btnTogglePassword.addEventListener('click', () => {
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.className = 'fa-solid fa-eye-slash';
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.className = 'fa-solid fa-eye';
+            }
+        });
+
+        // 1. Authenticate Dashboard
+        btnLogin.addEventListener('click', performLogin);
+        useridInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') performLogin(); });
+        passwordInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') performLogin(); });
+
+        async function performLogin() {
+            const userid = useridInput.value.trim();
+            const password = passwordInput.value;
+
+            try {
+                const res = await fetch(`${API_URL}/api/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userid, password })
+                });
+                
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    sessionStorage.setItem('admin_token', data.token);
+                    showDashboard();
+                } else {
+                    showAuthError();
+                }
+            } catch (err) {
+                showAuthError();
+            }
+        }
+
+        function showAuthError() {
+            authError.style.display = 'block';
+            passwordInput.value = '';
+        }
+
+        function showDashboard() {
+            authContainer.style.display = 'none';
+            dashboardContainer.style.display = 'flex';
+            loadData();
+            enumerateLocalCameras();
+        }
+
+        // Check Login Session on page load
+        if (sessionStorage.getItem('admin_token')) {
+            showDashboard();
+        }
+
+        btnLogout.addEventListener('click', () => {
+            sessionStorage.removeItem('admin_token');
+            // Stop local video stream if open
+            stopLocalCamera();
+            window.location.reload();
+        });
+
+        // Navigation controls
+        navItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                navItems.forEach(i => i.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+                
+                e.currentTarget.classList.add('active');
+                const activeTabId = e.currentTarget.getAttribute('data-tab');
+                document.getElementById(activeTabId).classList.add('active');
+                
+                // Update title
+                currentTabTitle.innerText = e.currentTarget.innerText.trim();
+            });
+        });
+
+        // 2. Fetch and Load Dashboard data
+        async function loadData() {
+            try {
+                const res = await fetch(`${API_URL}/api/transactions`);
+                const data = await res.json();
+                transactionsList = data || [];
+                calculateMetrics();
+                renderTransactionsTable();
+            } catch (e) {
+                console.error("Error loading dashboard data:", e);
+            }
+        }
+
+        function calculateMetrics() {
+            let totalRevenue = 0;
+            let salesCount = transactionsList.length;
+            
+            transactionsList.forEach(t => {
+                totalRevenue += t.total;
+            });
+
+            const avgValue = salesCount > 0 ? (totalRevenue / salesCount) : 0;
+
+            if (statRevenue) statRevenue.innerText = `$${totalRevenue.toFixed(2)}`;
+            if (statSales) statSales.innerText = salesCount;
+            if (statAverage) statAverage.innerText = `$${avgValue.toFixed(2)}`;
+        }
+
+        function renderTransactionsTable() {
+            const filtered = filterTransactions(transactionsList, currentFilter);
+            txnTableBody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                txnTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" align="center" style="color: var(--text-secondary); padding: 40px 0;">
+                            No checkout transaction records found for this period.
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            filtered.forEach(txn => {
+                const itemsCount = txn.items.reduce((acc, i) => acc + i.qty, 0);
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-family: monospace; font-weight: 600; color: var(--neon-blue);">${txn.id}</td>
+                    <td>${txn.date} ${txn.time}</td>
+                    <td>${itemsCount} item(s)</td>
+                    <td style="font-weight: 700; color: var(--neon-green);">$${txn.total.toFixed(2)}</td>
+                    <td><button class="btn-view-row" onclick="viewReceiptDetail('${txn.id}')">Inspect</button></td>
+                `;
+                txnTableBody.appendChild(tr);
+            });
+        }
+
+        function filterTransactions(txns, filterType) {
+            const now = Date.now();
+            return txns.filter(t => {
+                const diffTime = now - t.timestamp;
+                if (filterType === 'day') {
+                    // within 24 hours
+                    return diffTime < (24 * 60 * 60 * 1000);
+                } else if (filterType === 'week') {
+                    // within 7 days
+                    return diffTime < (7 * 24 * 60 * 60 * 1000);
+                } else if (filterType === 'month') {
+                    // within 30 days
+                    return diffTime < (30 * 24 * 60 * 60 * 1000);
+                }
+                return true; // all
+            }).sort((a,b) => b.timestamp - a.timestamp);
+        }
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                e.currentTarget.classList.add('active');
+                currentFilter = e.currentTarget.getAttribute('data-filter');
+                renderTransactionsTable();
+            });
+        });
+
+        // Modal Receipt Inspector
+        window.viewReceiptDetail = function(txnId) {
+            const txn = transactionsList.find(t => t.id === txnId);
+            if (!txn) return;
+
+            let itemsRows = txn.items.map(item => `
+                <tr>
+                    <td align="left">${item.name}<br><small>${item.sku}</small></td>
+                    <td align="center">${item.qty}</td>
+                    <td align="right">$${item.price.toFixed(2)}</td>
+                    <td align="right">$${(item.price * item.qty).toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            const subtotal = txn.items.reduce((acc, i) => acc + (i.price * i.qty), 0);
+            const tax = subtotal * 0.18;
+            const total = subtotal + tax;
+
+            receiptModalBody.innerHTML = `
+                <div style="text-align: center; margin: 15px 0;">
+                    <h4 style="font-weight: 700; margin: 0;">SMART CHECKOUT RECEIPT</h4>
+                    <p style="font-size: 0.75rem; color: #666; margin: 4px 0 0 0;">Transaction details for configuration audit</p>
+                </div>
+                <div style="font-size: 0.8rem; margin-bottom: 15px; display: flex; justify-content: space-between;">
+                    <div><strong>Txn ID:</strong> ${txn.id}</div>
+                    <div><strong>Time:</strong> ${txn.date} ${txn.time}</div>
+                </div>
+                <table class="receipt-table" width="100%">
+                    <thead>
+                        <tr>
+                            <th align="left">Item</th>
+                            <th align="center">Qty</th>
+                            <th align="right">Unit</th>
+                            <th align="right">Sub</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${itemsRows}
+                        <tr>
+                            <td colspan="4"><hr style="border: none; border-top: 1px dashed #111;"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"></td>
+                            <td align="right"><strong>Subtotal:</strong></td>
+                            <td align="right">$${subtotal.toFixed(2)}</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"></td>
+                            <td align="right"><strong>Tax (18%):</strong></td>
+                            <td align="right">$${tax.toFixed(2)}</td>
+                        </tr>
+                        <tr style="font-size: 1rem; font-weight: 700; border-top: 1px solid #111;">
+                            <td colspan="2"></td>
+                            <td align="right"><strong>Grand Total:</strong></td>
+                            <td align="right" style="color: var(--neon-green);">$${total.toFixed(2)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+            txnModal.style.display = 'flex';
+        }
+
+        btnCloseTxnModal.addEventListener('click', () => { txnModal.style.display = 'none'; });
+
+        // 3. Dropzone & Batch Queue File Upload Logic
+        let batchTrainingQueue = [];
+        const batchTrainQueueContainer = document.getElementById('batchTrainQueue');
+        const batchActionsBar = document.getElementById('batchActionsBar');
+        const btnTrainAll = document.getElementById('btnTrainAll');
+        const btnClearQueue = document.getElementById('btnClearQueue');
+        const queueCountSpan = document.getElementById('queueCountSpan');
+        const batchTrainStatus = document.getElementById('batchTrainStatus');
+
+        dropzone.addEventListener('click', () => { trainImage.click(); });
+        
+        // Drag events
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.style.borderColor = 'var(--neon-blue)';
+            dropzone.style.background = 'rgba(2, 132, 199, 0.05)';
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.style.borderColor = 'rgba(255, 255, 255, 0.15)';
+            dropzone.style.background = 'transparent';
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.style.borderColor = 'rgba(255, 255, 255, 0.15)';
+            dropzone.style.background = 'transparent';
+            
+            const files = Array.from(e.dataTransfer.files);
+            addFilesToQueue(files);
+        });
+
+        trainImage.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            addFilesToQueue(files);
+            trainImage.value = '';
+        });
+
+        function formatFileNameToLabel(filename) {
+            const base = filename.substring(0, filename.lastIndexOf('.')) || filename;
+            return base.replace(/[_-]+/g, ' ')
+                       .trim()
+                       .split(' ')
+                       .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                       .join(' ');
+        }
+
+        function addFilesToQueue(files) {
+            const imageFiles = files.filter(f => f.type.startsWith('image/'));
+            if (imageFiles.length === 0) return;
+
+            imageFiles.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const base64 = e.target.result;
+                    const defaultName = formatFileNameToLabel(file.name);
+                    const item = {
+                        id: 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                        file: file,
+                        base64: base64,
+                        name: defaultName,
+                        price: 0.00,
+                        status: 'ready',
+                        errorMsg: ''
+                    };
+                    batchTrainingQueue.push(item);
+                    renderQueueUI();
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderQueueUI() {
+            if (batchTrainingQueue.length === 0) {
+                batchTrainQueueContainer.innerHTML = `
+                    <div style="text-align: center; color: var(--text-secondary); padding: 40px 10px; display: flex; flex-direction: column; gap: 10px; justify-content: center; align-items: center; height: 100%;">
+                        <i class="fa-solid fa-images" style="font-size: 2.5rem; opacity: 0.4;"></i>
+                        <p style="font-size: 0.9rem;">No products queued. Upload images on the left to begin.</p>
+                    </div>
+                `;
+                batchActionsBar.style.display = 'none';
+                btnClearQueue.style.display = 'none';
+                return;
+            }
+
+            batchActionsBar.style.display = 'block';
+            btnClearQueue.style.display = 'block';
+            queueCountSpan.innerText = batchTrainingQueue.length;
+
+            batchTrainQueueContainer.innerHTML = '';
+            batchTrainingQueue.forEach((item) => {
+                const row = document.createElement('div');
+                row.style.cssText = 'display: flex; gap: 12px; align-items: center; border: 1px solid var(--border-color); padding: 12px; border-radius: 12px; background: #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.01); flex-shrink: 0;';
+                
+                let statusBadge = '';
+                if (item.status === 'ready') {
+                    statusBadge = '<span style="color: var(--text-secondary); font-size: 0.75rem; font-weight: 600;"><i class="fa-regular fa-clock"></i> Ready</span>';
+                } else if (item.status === 'loading') {
+                    statusBadge = '<span style="color: var(--neon-blue); font-size: 0.75rem; font-weight: 600;"><i class="fa-solid fa-spinner fa-spin"></i> Indexing...</span>';
+                } else if (item.status === 'success') {
+                    statusBadge = '<span style="color: #22c55e; font-size: 0.75rem; font-weight: 600;"><i class="fa-solid fa-circle-check"></i> Success</span>';
+                } else if (item.status === 'error') {
+                    statusBadge = `<span style="color: #ef4444; font-size: 0.75rem; font-weight: 600;" title="${item.errorMsg}"><i class="fa-solid fa-triangle-exclamation"></i> Error</span>`;
+                }
+
+                row.innerHTML = `
+                    <img src="${item.base64}" style="width: 50px; height: 50px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border-color); flex-shrink: 0;" />
+                    <div style="display: flex; flex-direction: column; gap: 6px; flex-grow: 1;">
+                        <input type="text" class="form-control queue-name-input" data-id="${item.id}" value="${item.name}" placeholder="Product Name" style="height: 30px; padding: 4px 8px; font-size: 0.8rem; border-radius: 6px; border: 1px solid var(--border-color);" ${item.status === 'loading' || item.status === 'success' ? 'disabled' : ''}>
+                        <input type="number" class="form-control queue-price-input" data-id="${item.id}" value="${item.price > 0 ? item.price : ''}" placeholder="Price ($)" step="0.01" style="height: 30px; padding: 4px 8px; font-size: 0.8rem; border-radius: 6px; border: 1px solid var(--border-color);" ${item.status === 'loading' || item.status === 'success' ? 'disabled' : ''}>
+                    </div>
+                    <div style="width: 90px; text-align: right; flex-shrink: 0;">
+                        ${statusBadge}
+                    </div>
+                `;
+
+                const nameInput = row.querySelector('.queue-name-input');
+                const priceInput = row.querySelector('.queue-price-input');
+                
+                nameInput.addEventListener('input', (e) => {
+                    item.name = e.target.value.trim();
+                });
+                
+                priceInput.addEventListener('input', (e) => {
+                    item.price = parseFloat(e.target.value) || 0.00;
+                });
+
+                batchTrainQueueContainer.appendChild(row);
+            });
+        }
+
+        btnClearQueue.addEventListener('click', () => {
+            batchTrainingQueue = [];
+            renderQueueUI();
+            batchTrainStatus.innerText = '';
+        });
+
+        btnTrainAll.addEventListener('click', async () => {
+            const pending = batchTrainingQueue.filter(item => item.status === 'ready' || item.status === 'error');
+            if (pending.length === 0) {
+                batchTrainStatus.style.color = '#ef4444';
+                batchTrainStatus.innerText = 'No pending items to train in the queue.';
+                return;
+            }
+
+            const invalid = pending.find(item => !item.name);
+            if (invalid) {
+                batchTrainStatus.style.color = '#ef4444';
+                batchTrainStatus.innerText = 'Please specify names for all items.';
+                return;
+            }
+
+            btnTrainAll.disabled = true;
+            btnClearQueue.disabled = true;
+            batchTrainStatus.style.color = 'var(--text-primary)';
+            batchTrainStatus.innerText = 'Initializing batch representation training...';
+
+            for (let i = 0; i < pending.length; i++) {
+                const item = pending[i];
+                item.status = 'loading';
+                renderQueueUI();
+
+                batchTrainStatus.innerText = `Training item ${i + 1} of ${pending.length}: ${item.name}...`;
+
+                try {
+                    const res = await fetch(`${API_URL}/api/train`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ image: item.base64, name: item.name, price: item.price })
+                    });
+
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        item.status = 'success';
+                    } else {
+                        item.status = 'error';
+                        item.errorMsg = data.detail || 'Indexing failed';
+                    }
+                } catch (err) {
+                    item.status = 'error';
+                    item.errorMsg = 'Network error';
+                }
+                
+                renderQueueUI();
+            }
+
+            btnTrainAll.disabled = false;
+            btnClearQueue.disabled = false;
+            
+            const successCount = pending.filter(item => item.status === 'success').length;
+            const failCount = pending.filter(item => item.status === 'error').length;
+            
+            if (failCount === 0) {
+                batchTrainStatus.style.color = '#22c55e';
+                batchTrainStatus.innerText = `Success! Indexed all ${successCount} products successfully.`;
+            } else {
+                batchTrainStatus.style.color = '#ef4444';
+                batchTrainStatus.innerText = `Completed with errors. Registered ${successCount} products, failed ${failCount} products.`;
+            }
+        });
+
+        // 4. Remote Camera Controls & Local Preview
+        async function enumerateLocalCameras() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoDevices = devices.filter(device => device.kind === 'videoinput');
+                cameraSelect.innerHTML = '';
+
+                videoDevices.forEach(device => {
+                    const option = document.createElement('option');
+                    option.value = device.deviceId;
+                    option.text = device.label || `Camera ${cameraSelect.options.length + 1}`;
+                    cameraSelect.appendChild(option);
+                });
+
+                const currentSyncedDevice = localStorage.getItem('kiosk_camera_device_id');
+                if (currentSyncedDevice) {
+                    cameraSelect.value = currentSyncedDevice;
+                }
+            } catch (err) {
+                console.error("Error listing cameras:", err);
+            }
+        }
+
+        cameraSelect.addEventListener('change', () => {
+            const devId = cameraSelect.value;
+            localStorage.setItem('kiosk_camera_device_id', devId);
+            // If local video preview is running, switch it
+            if (localPreviewStream) {
+                startLocalCamera();
+            }
+        });
+
+        btnStartKioskCamera.addEventListener('click', () => {
+            localStorage.setItem('kiosk_camera_active', 'true');
+            alert("Kiosk Camera toggle activated!");
+        });
+
+        btnStopKioskCamera.addEventListener('click', () => {
+            localStorage.setItem('kiosk_camera_active', 'false');
+            alert("Kiosk Camera toggle deactivated!");
+        });
+
+        // Local Admin Video preview controls
+        btnToggleLocalPreview.addEventListener('click', () => {
+            if (localPreviewStream) {
+                stopLocalCamera();
+            } else {
+                startLocalCamera();
+            }
+        });
+
+        async function startLocalCamera() {
+            if (localPreviewStream) stopLocalCamera();
+
+            const devId = cameraSelect.value;
+            const constraints = {
+                video: devId ? { deviceId: { exact: devId } } : { facingMode: "environment" },
+                audio: false
+            };
+
+            try {
+                localPreviewStream = await navigator.mediaDevices.getUserMedia(constraints);
+                adminLocalVideo.srcObject = localPreviewStream;
+                adminLocalVideo.style.display = 'block';
+                adminLocalFallback.style.display = 'none';
+            } catch (err) {
+                console.error("Local preview camera error:", err);
+                alert("Failed to initialize webcam for test preview.");
+            }
+        }
+
+        function stopLocalCamera() {
+            if (localPreviewStream) {
+                localPreviewStream.getTracks().forEach(track => track.stop());
+                localPreviewStream = null;
+            }
+            adminLocalVideo.srcObject = null;
+            adminLocalVideo.style.display = 'none';
+            adminLocalFallback.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
