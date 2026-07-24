@@ -1,0 +1,9 @@
+{
+    "default_store": {
+        "store_name": "Smart Checkout Downtown",
+        "admin_userid": "admin",
+        "password": "admin123",
+        "catalog_file": "catalog.json",
+        "transactions_file": "transactions.json"
+    }
+}

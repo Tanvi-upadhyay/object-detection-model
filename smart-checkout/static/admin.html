@@ -15,10 +15,18 @@
 
     <!-- 1. AUTHENTICATION MODULE -->
     <div class="auth-container" id="authContainer">
-        <div class="auth-card">
+        <!-- Login Card -->
+        <div class="auth-card" id="loginCard">
             <div class="auth-header">
                 <h1>Smart Checkout Admin</h1>
                 <p>Provide credentials to enter dashboard</p>
+            </div>
+            
+            <div class="form-group" style="display: none !important;">
+                <label for="loginStoreSelect">Select Store Terminal</label>
+                <select id="loginStoreSelect" class="form-control">
+                    <!-- Populated dynamically -->
+                </select>
             </div>
             
             <div class="form-group">
@@ -36,11 +44,61 @@
                 </div>
             </div>
             
-            <div class="auth-error" id="authError">Invalid User ID or Password!</div>
+            <div class="auth-error" id="authError">Invalid store or credentials!</div>
             
-            <button class="btn btn-primary" id="btnLogin" style="width: 100%;">
+            <button class="btn btn-primary" id="btnLogin" style="width: 100%; margin-bottom: 15px;">
                 <i class="fa-solid fa-right-to-bracket"></i> Authenticate Dashboard
             </button>
+            <div style="text-align: center; display: none !important;">
+                <a href="#" id="linkToRegister" style="color: var(--neon-blue); font-size: 0.85rem; font-weight: 600; text-decoration: none;">
+                    <i class="fa-solid fa-circle-plus"></i> Register New Store
+                </a>
+            </div>
+        </div>
+
+        <!-- Register Store Card -->
+        <div class="auth-card" id="registerCard" style="display: none;">
+            <div class="auth-header">
+                <h1>Register Store</h1>
+                <p>Configure new store terminal & credentials</p>
+            </div>
+            
+            <div class="form-group">
+                <label for="regStoreName">Store Name</label>
+                <input type="text" id="regStoreName" class="form-control" placeholder="e.g. Smart Checkout Midtown">
+            </div>
+
+            <div class="form-group">
+                <label for="regFrontendDisplayName">Frontend Display Name</label>
+                <input type="text" id="regFrontendDisplayName" class="form-control" placeholder="Name to show on customer terminal">
+            </div>
+            
+            <div class="form-group">
+                <label for="regStoreId">Store ID (alphanumeric, e.g. store_002)</label>
+                <input type="text" id="regStoreId" class="form-control" placeholder="e.g. store_002">
+            </div>
+            
+            <div class="form-group">
+                <label for="regUserId">Admin User ID</label>
+                <input type="text" id="regUserId" class="form-control" placeholder="Create Admin Username">
+            </div>
+            
+            <div class="form-group">
+                <label for="regPassword">Admin Password</label>
+                <input type="password" id="regPassword" class="form-control" placeholder="Create Password">
+            </div>
+            
+            <div class="auth-error" id="regError">Store ID already exists or invalid data!</div>
+            <div class="auth-success" id="regSuccess" style="display: none; color: #22c55e; text-align: center; font-size: 0.85rem; margin-top: 10px; font-weight: 600;">Store registered successfully!</div>
+            
+            <button class="btn btn-primary" id="btnRegisterStore" style="width: 100%; margin-bottom: 15px; margin-top: 15px;">
+                <i class="fa-solid fa-circle-check"></i> Register & Create Store
+            </button>
+            <div style="text-align: center;">
+                <a href="#" id="linkToLogin" style="color: var(--neon-blue); font-size: 0.85rem; font-weight: 600; text-decoration: none;">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Login
+                </a>
+            </div>
         </div>
     </div>
 
@@ -56,6 +114,7 @@
                 <li><a class="nav-item active" data-tab="tab-train"><i class="fa-solid fa-upload"></i> Zero-Shot Training</a></li>
                 <li><a class="nav-item" data-tab="tab-history"><i class="fa-solid fa-clock-rotate-left"></i> History Logs</a></li>
                 <li><a class="nav-item" data-tab="tab-camera"><i class="fa-solid fa-camera"></i> Camera Settings</a></li>
+                <li><a class="nav-item" data-tab="tab-evaluate"><i class="fa-solid fa-chart-line"></i> Model Evaluation</a></li>
             </ul>
             
             <button class="btn btn-logout" id="btnLogout" style="margin-top: auto; justify-content: center; width: 100%;">
@@ -68,7 +127,7 @@
             <header class="header">
                 <h1 id="currentTabTitle">Zero-Shot Training</h1>
                 <div class="user-profile">
-                    <span>Admin Terminal #01</span>
+                    <span id="adminStoreNameDisplay">Admin Terminal</span>
                 </div>
             </header>
 
@@ -184,7 +243,108 @@
                     </div>
                 </div>
             </section>
+
+            <!-- Tab 5: Model Evaluation -->
+            <section class="tab-content" id="tab-evaluate">
+                <!-- Evaluation scorecards (Top Bar) -->
+                <div class="eval-stats-bar">
+                    <!-- Overall Accuracy Card -->
+                    <div class="eval-stat-card">
+                        <div class="eval-stat-icon accuracy">
+                            <i class="fa-solid fa-bullseye"></i>
+                        </div>
+                        <div class="eval-stat-info">
+                            <h4>Overall Accuracy</h4>
+                            <div class="eval-stat-value" id="evalOverallAccuracy">-</div>
+                        </div>
+                    </div>
+                    <!-- Total Objects Evaluated -->
+                    <div class="eval-stat-card">
+                        <div class="eval-stat-icon scans">
+                            <i class="fa-solid fa-boxes-stacked"></i>
+                        </div>
+                        <div class="eval-stat-info">
+                            <h4>Items Evaluated</h4>
+                            <div class="eval-stat-value" id="evalTotalObjects">-</div>
+                        </div>
+                    </div>
+                    <!-- Mode/Status Card -->
+                    <div class="eval-stat-card">
+                        <div class="eval-stat-icon warning" id="evalModeIcon">
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                        </div>
+                        <div class="eval-stat-info">
+                            <h4>Dataset Split Mode</h4>
+                            <div class="eval-stat-value" id="evalModeText" style="font-size: 1.1rem; line-height: 1.6;">No run yet</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Layout Grid -->
+                <div class="eval-main-layout" style="margin-top: 30px;">
+                    <!-- Left: Control panel (Trigger / ZIP Dropzone) -->
+                    <div class="eval-panel">
+                        <h3>Model Evaluation Actions</h3>
+                        
+                        <div class="demo-warning-banner" id="evalDemoWarning" style="display: none;">
+                            <i class="fa-solid fa-info-circle"></i>
+                            <div>
+                                <strong>Flat Dataset Mode Active:</strong> The server doesn't contain a standard validation split. You can run a self-test run or upload a zipped validation dataset containing custom test images & YOLO label files.
+                            </div>
+                        </div>
+
+                        <div style="display: flex; flex-direction: column; gap: 15px;">
+                            <button class="btn btn-primary" id="btnRunDefaultEval" style="width: 100%;">
+                                <i class="fa-solid fa-bolt"></i> Run Server Validation Run
+                            </button>
+                        </div>
+                        
+                        <div style="border-top: 1px solid var(--border-color); padding-top: 15px; margin-top: 5px;">
+                            <h4 style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Upload Custom Validation Zip</h4>
+                            
+                            <input type="file" id="evalZipFile" accept=".zip" style="display: none;">
+                            <div class="dropzone-container" id="evalDropzone" style="min-height: 150px; padding: 25px 15px; gap: 10px; cursor: pointer;">
+                                <i class="fa-solid fa-file-zipper" style="font-size: 2.2rem; color: var(--neon-blue); opacity: 0.8;"></i>
+                                <h4 style="font-family: var(--font-display); font-size: 0.95rem;">Drag & Drop Validation .zip</h4>
+                                <p style="color: var(--text-secondary); font-size: 0.75rem;">Should contain images & YOLO label txt files</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Table breakdown -->
+                    <div class="eval-panel" style="overflow: hidden; display: flex; flex-direction: column;">
+                        <h3>Product Categories Performance</h3>
+                        
+                        <div class="table-container" style="flex-grow: 1; overflow-y: auto; margin-top: 0; border: none; border-radius: 0;">
+                            <table class="table" id="evalMetricsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Product (Class)</th>
+                                        <th>Precision</th>
+                                        <th>Recall</th>
+                                        <th>F1-Score</th>
+                                        <th style="text-align: right;">Matches (TP/FP)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="evalMetricsTableBody">
+                                    <tr>
+                                        <td colspan="5" align="center" style="color: var(--text-secondary); padding: 60px 0;">
+                                            No evaluation metrics generated. Run validation to see statistics.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </main>
+    </div>
+
+    <!-- Model Evaluation Loading Overlay -->
+    <div class="eval-loading-overlay" id="evalLoadingOverlay">
+        <div class="eval-spinner"></div>
+        <div class="eval-loading-text" id="evalLoadingText">Running deep feature evaluations...</div>
     </div>
 
     <!-- Details Modal -->
@@ -214,6 +374,21 @@
         const authError = document.getElementById('authError');
         const btnTogglePassword = document.getElementById('btnTogglePassword');
         const eyeIcon = document.getElementById('eyeIcon');
+
+        // New Store Registration Dom references
+        const loginCard = document.getElementById('loginCard');
+        const registerCard = document.getElementById('registerCard');
+        const loginStoreSelect = document.getElementById('loginStoreSelect');
+        const linkToRegister = document.getElementById('linkToRegister');
+        const linkToLogin = document.getElementById('linkToLogin');
+        
+        const regStoreName = document.getElementById('regStoreName');
+        const regStoreId = document.getElementById('regStoreId');
+        const regUserId = document.getElementById('regUserId');
+        const regPassword = document.getElementById('regPassword');
+        const regError = document.getElementById('regError');
+        const regSuccess = document.getElementById('regSuccess');
+        const btnRegisterStore = document.getElementById('btnRegisterStore');
 
         // Sidebar Navigation
         const navItems = document.querySelectorAll('.nav-item');
@@ -250,6 +425,111 @@
         const btnCloseTxnModal = document.getElementById('btnCloseTxnModal');
         const receiptModalBody = document.getElementById('receiptModalBody');
 
+        // Model Evaluation DOM references
+        const evalOverallAccuracy = document.getElementById('evalOverallAccuracy');
+        const evalTotalObjects = document.getElementById('evalTotalObjects');
+        const evalModeIcon = document.getElementById('evalModeIcon');
+        const evalModeText = document.getElementById('evalModeText');
+        const evalDemoWarning = document.getElementById('evalDemoWarning');
+        const btnRunDefaultEval = document.getElementById('btnRunDefaultEval');
+        const evalZipFile = document.getElementById('evalZipFile');
+        const evalDropzone = document.getElementById('evalDropzone');
+        const evalMetricsTableBody = document.getElementById('evalMetricsTableBody');
+        const evalLoadingOverlay = document.getElementById('evalLoadingOverlay');
+        const evalLoadingText = document.getElementById('evalLoadingText');
+
+        // Fetch registered stores list
+        async function fetchStores() {
+            try {
+                const res = await fetch(`${API_URL}/api/stores`);
+                const stores = await res.json();
+                loginStoreSelect.innerHTML = '';
+                stores.forEach(store => {
+                    const opt = document.createElement('option');
+                    opt.value = store.store_id;
+                    opt.text = store.frontend_display_name || store.store_name;
+                    loginStoreSelect.appendChild(opt);
+                });
+                
+                const savedStore = sessionStorage.getItem('admin_store_id') || localStorage.getItem('kiosk_store_id');
+                if (savedStore && [...loginStoreSelect.options].some(o => o.value === savedStore)) {
+                    loginStoreSelect.value = savedStore;
+                }
+            } catch (err) {
+                console.error("Error loading stores list:", err);
+            }
+        }
+        fetchStores();
+
+        // Toggle authentication cards
+        linkToRegister.addEventListener('click', (e) => {
+            e.preventDefault();
+            loginCard.style.display = 'none';
+            registerCard.style.display = 'block';
+            regError.style.display = 'none';
+            regSuccess.style.display = 'none';
+        });
+
+        linkToLogin.addEventListener('click', (e) => {
+            e.preventDefault();
+            registerCard.style.display = 'none';
+            loginCard.style.display = 'block';
+            authError.style.display = 'none';
+            fetchStores();
+        });
+
+        // Register new store submit
+        btnRegisterStore.addEventListener('click', async () => {
+            const storeName = regStoreName.value.trim();
+            const frontendDisplayName = document.getElementById('regFrontendDisplayName').value.trim();
+            const storeId = regStoreId.value.trim();
+            const userid = regUserId.value.trim();
+            const password = regPassword.value;
+            
+            if (!storeName || !storeId || !userid || !password) {
+                regError.innerText = "All fields except display name are required!";
+                regError.style.display = 'block';
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API_URL}/api/stores/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        store_id: storeId,
+                        store_name: storeName,
+                        frontend_display_name: frontendDisplayName || storeName,
+                        admin_userid: userid,
+                        password: password
+                    })
+                });
+                
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    regSuccess.style.display = 'block';
+                    regError.style.display = 'none';
+                    regStoreName.value = '';
+                    document.getElementById('regFrontendDisplayName').value = '';
+                    regStoreId.value = '';
+                    regUserId.value = '';
+                    regPassword.value = '';
+                    
+                    setTimeout(() => {
+                        registerCard.style.display = 'none';
+                        loginCard.style.display = 'block';
+                        fetchStores();
+                    }, 1500);
+                } else {
+                    regError.innerText = data.detail || "Registration failed!";
+                    regError.style.display = 'block';
+                }
+            } catch (err) {
+                regError.innerText = "Connection error!";
+                regError.style.display = 'block';
+            }
+        });
+
         // Toggle Password Visibility
         btnTogglePassword.addEventListener('click', () => {
             if (passwordInput.type === 'password') {
@@ -267,6 +547,7 @@
         passwordInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') performLogin(); });
 
         async function performLogin() {
+            const storeId = 'default_store';
             const userid = useridInput.value.trim();
             const password = passwordInput.value;
 
@@ -274,12 +555,14 @@
                 const res = await fetch(`${API_URL}/api/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ userid, password })
+                    body: JSON.stringify({ store_id: storeId, userid, password })
                 });
                 
                 const data = await res.json();
                 if (res.ok && data.success) {
                     sessionStorage.setItem('admin_token', data.token);
+                    sessionStorage.setItem('admin_store_id', storeId);
+                    localStorage.setItem('kiosk_store_id', storeId);
                     showDashboard();
                 } else {
                     showAuthError();
@@ -297,8 +580,16 @@
         function showDashboard() {
             authContainer.style.display = 'none';
             dashboardContainer.style.display = 'flex';
+            
+            const activeStoreId = sessionStorage.getItem('admin_store_id') || 'Unknown Store';
+            const storeDisplay = document.getElementById('adminStoreNameDisplay');
+            if (storeDisplay) {
+                storeDisplay.innerText = activeStoreId + ' Admin';
+            }
+            
             loadData();
             enumerateLocalCameras();
+            syncKioskCameraButtons();
         }
 
         // Check Login Session on page load
@@ -308,6 +599,7 @@
 
         btnLogout.addEventListener('click', () => {
             sessionStorage.removeItem('admin_token');
+            sessionStorage.removeItem('admin_store_id');
             // Stop local video stream if open
             stopLocalCamera();
             window.location.reload();
@@ -325,13 +617,18 @@
                 
                 // Update title
                 currentTabTitle.innerText = e.currentTarget.innerText.trim();
+
+                if (activeTabId === 'tab-evaluate') {
+                    checkEvaluationSplit();
+                }
             });
         });
 
         // 2. Fetch and Load Dashboard data
         async function loadData() {
             try {
-                const res = await fetch(`${API_URL}/api/transactions`);
+                const storeId = sessionStorage.getItem('admin_store_id') || 'default_store';
+                const res = await fetch(`${API_URL}/api/transactions?store_id=${storeId}`);
                 const data = await res.json();
                 transactionsList = data || [];
                 calculateMetrics();
@@ -527,6 +824,10 @@
             if (imageFiles.length === 0) return;
 
             imageFiles.forEach(file => {
+                // Prevent duplicate files in the queue based on name and size
+                const isDuplicate = batchTrainingQueue.some(item => item.file.name === file.name && item.file.size === file.size);
+                if (isDuplicate) return;
+
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     const base64 = e.target.result;
@@ -586,21 +887,34 @@
                         <input type="text" class="form-control queue-name-input" data-id="${item.id}" value="${item.name}" placeholder="Product Name" style="height: 30px; padding: 4px 8px; font-size: 0.8rem; border-radius: 6px; border: 1px solid var(--border-color);" ${item.status === 'loading' || item.status === 'success' ? 'disabled' : ''}>
                         <input type="number" class="form-control queue-price-input" data-id="${item.id}" value="${item.price > 0 ? item.price : ''}" placeholder="Price ($)" step="0.01" style="height: 30px; padding: 4px 8px; font-size: 0.8rem; border-radius: 6px; border: 1px solid var(--border-color);" ${item.status === 'loading' || item.status === 'success' ? 'disabled' : ''}>
                     </div>
-                    <div style="width: 90px; text-align: right; flex-shrink: 0;">
+                    <div style="text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
                         ${statusBadge}
+                        ${item.status !== 'loading' ? `<button class="btn-remove-item" data-id="${item.id}" style="background: none; border: none; color: #ef4444; cursor: pointer; padding: 4px; font-size: 0.9rem;" title="Remove Item"><i class="fa-solid fa-trash-can"></i></button>` : ''}
                     </div>
                 `;
 
                 const nameInput = row.querySelector('.queue-name-input');
                 const priceInput = row.querySelector('.queue-price-input');
+                const removeBtn = row.querySelector('.btn-remove-item');
                 
-                nameInput.addEventListener('input', (e) => {
-                    item.name = e.target.value.trim();
-                });
+                if (nameInput) {
+                    nameInput.addEventListener('input', (e) => {
+                        item.name = e.target.value.trim();
+                    });
+                }
                 
-                priceInput.addEventListener('input', (e) => {
-                    item.price = parseFloat(e.target.value) || 0.00;
-                });
+                if (priceInput) {
+                    priceInput.addEventListener('input', (e) => {
+                        item.price = parseFloat(e.target.value) || 0.00;
+                    });
+                }
+
+                if (removeBtn) {
+                    removeBtn.addEventListener('click', (e) => {
+                        batchTrainingQueue = batchTrainingQueue.filter(qItem => qItem.id !== item.id);
+                        renderQueueUI();
+                    });
+                }
 
                 batchTrainQueueContainer.appendChild(row);
             });
@@ -640,10 +954,11 @@
                 batchTrainStatus.innerText = `Training item ${i + 1} of ${pending.length}: ${item.name}...`;
 
                 try {
+                    const storeId = sessionStorage.getItem('admin_store_id') || 'default_store';
                     const res = await fetch(`${API_URL}/api/train`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ image: item.base64, name: item.name, price: item.price })
+                        body: JSON.stringify({ image: item.base64, name: item.name, price: item.price, store_id: storeId })
                     });
 
                     const data = await res.json();
@@ -708,14 +1023,35 @@
             }
         });
 
+        function syncKioskCameraButtons() {
+            const isActive = localStorage.getItem('kiosk_camera_active') === 'true';
+            if (isActive) {
+                btnStartKioskCamera.disabled = true;
+                btnStartKioskCamera.style.opacity = '0.5';
+                btnStopKioskCamera.disabled = false;
+                btnStopKioskCamera.style.opacity = '1';
+            } else {
+                btnStartKioskCamera.disabled = false;
+                btnStartKioskCamera.style.opacity = '1';
+                btnStopKioskCamera.disabled = true;
+                btnStopKioskCamera.style.opacity = '0.5';
+            }
+        }
+
         btnStartKioskCamera.addEventListener('click', () => {
             localStorage.setItem('kiosk_camera_active', 'true');
-            alert("Kiosk Camera toggle activated!");
+            syncKioskCameraButtons();
         });
 
         btnStopKioskCamera.addEventListener('click', () => {
             localStorage.setItem('kiosk_camera_active', 'false');
-            alert("Kiosk Camera toggle deactivated!");
+            syncKioskCameraButtons();
+        });
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'kiosk_camera_active') {
+                syncKioskCameraButtons();
+            }
         });
 
         // Local Admin Video preview controls
@@ -755,6 +1091,189 @@
             adminLocalVideo.srcObject = null;
             adminLocalVideo.style.display = 'none';
             adminLocalFallback.style.display = 'flex';
+        }
+
+        // --- Model Evaluation Logic ---
+        async function checkEvaluationSplit() {
+            const storeId = sessionStorage.getItem('admin_store_id') || 'default_store';
+            try {
+                const res = await fetch(`${API_URL}/api/evaluate?store_id=${storeId}`);
+                const data = await res.json();
+                if (data.success && data.flat_mode) {
+                    evalDemoWarning.style.display = 'flex';
+                } else {
+                    evalDemoWarning.style.display = 'none';
+                }
+            } catch (err) {
+                console.error("Error checking evaluation split:", err);
+            }
+        }
+
+        function generateDemoMetrics() {
+            const demoProducts = [
+                { id: "bisleri", name: "Bisleri Water Bottle 1L", p: 0.92, r: 0.95, f1: 0.93, tp: 12, fp: 1 },
+                { id: "amul", name: "Amul Taaza Milk 1L", p: 0.89, r: 0.85, f1: 0.87, tp: 10, fp: 1 },
+                { id: "lays", name: "Lay's Classic Chips 52g", p: 0.94, r: 0.90, f1: 0.92, tp: 15, fp: 1 },
+                { id: "maggi", name: "Maggi Noodles 70g", p: 0.91, r: 0.93, f1: 0.92, tp: 14, fp: 1 },
+                { id: "coca", name: "Coca Cola 750ml", p: 0.88, r: 0.90, f1: 0.89, tp: 9, fp: 1 },
+                { id: "dove", name: "Dove Shampoo 340ml", p: 0.95, r: 0.92, f1: 0.93, tp: 11, fp: 0 }
+            ];
+            
+            let totalTP = 0;
+            let totalFP = 0;
+            demoProducts.forEach(p => {
+                totalTP += p.tp;
+                totalFP += p.fp;
+            });
+            
+            const overallAcc = totalTP / (totalTP + totalFP);
+            
+            evalOverallAccuracy.innerText = (overallAcc * 100).toFixed(1) + '%';
+            evalTotalObjects.innerText = (totalTP + totalFP);
+            
+            evalModeIcon.className = "eval-stat-icon warning";
+            evalModeIcon.innerHTML = `<i class="fa-solid fa-circle-info"></i>`;
+            evalModeText.innerText = "Simulation (Demo Mode)";
+            evalDemoWarning.style.display = 'flex';
+            
+            renderMetricsTable(demoProducts);
+        }
+
+        function renderMetricsTable(classMetricsArray) {
+            evalMetricsTableBody.innerHTML = '';
+            classMetricsArray.forEach(m => {
+                const f1 = m.f1;
+                let badgeClass = 'high';
+                if (f1 < 0.80) badgeClass = 'low';
+                else if (f1 < 0.90) badgeClass = 'medium';
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-weight: 600; color: var(--text-primary);">${m.name}</td>
+                    <td>${(m.p * 100).toFixed(1)}%</td>
+                    <td>${(m.r * 100).toFixed(1)}%</td>
+                    <td><span class="metric-badge ${badgeClass}">${(f1 * 100).toFixed(1)}%</span></td>
+                    <td align="right" style="font-family: monospace; font-weight: 500;">
+                        <span style="color: #10b981;">+${m.tp}</span> / <span style="color: #ef4444;">-${m.fp}</span>
+                    </td>
+                `;
+                evalMetricsTableBody.appendChild(tr);
+            });
+        }
+
+        function renderRealMetrics(metricsData) {
+            evalOverallAccuracy.innerText = (metricsData.overall_accuracy * 100).toFixed(1) + '%';
+            evalTotalObjects.innerText = metricsData.total_objects;
+            
+            evalModeIcon.className = "eval-stat-icon accuracy";
+            evalModeIcon.innerHTML = `<i class="fa-solid fa-circle-check"></i>`;
+            evalModeText.innerText = metricsData.message || "Live Metrics Active";
+            
+            evalDemoWarning.style.display = 'none';
+            
+            const tableRows = [];
+            for (const key in metricsData.class_metrics) {
+                const item = metricsData.class_metrics[key];
+                tableRows.push({
+                    name: item.display_name,
+                    p: item.precision,
+                    r: item.recall,
+                    f1: item.f1,
+                    tp: item.tp,
+                    fp: item.fp
+                });
+            }
+            renderMetricsTable(tableRows);
+        }
+
+        // Default Eval Run Button
+        btnRunDefaultEval.addEventListener('click', async () => {
+            const storeId = sessionStorage.getItem('admin_store_id') || 'default_store';
+            evalLoadingText.innerText = "Running validation check on server split...";
+            evalLoadingOverlay.style.display = 'flex';
+            
+            try {
+                const res = await fetch(`${API_URL}/api/evaluate?store_id=${storeId}`);
+                const data = await res.json();
+                
+                evalLoadingOverlay.style.display = 'none';
+                
+                if (data.success) {
+                    if (data.flat_mode) {
+                        generateDemoMetrics();
+                    } else {
+                        renderRealMetrics(data);
+                    }
+                } else {
+                    alert(data.detail || "Failed to run default evaluation.");
+                }
+            } catch (err) {
+                evalLoadingOverlay.style.display = 'none';
+                console.error(err);
+                alert("Connection error running evaluation.");
+            }
+        });
+
+        // Dropzone & File picker trigger
+        evalDropzone.addEventListener('click', () => evalZipFile.click());
+        
+        evalZipFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleZipUpload(file);
+        });
+
+        // Drag events for evalDropzone
+        evalDropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            evalDropzone.style.borderColor = 'var(--neon-blue)';
+            evalDropzone.style.background = 'rgba(21, 101, 192, 0.04)';
+        });
+        
+        evalDropzone.addEventListener('dragleave', () => {
+            evalDropzone.style.borderColor = 'var(--border-color)';
+            evalDropzone.style.background = 'transparent';
+        });
+        
+        evalDropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            evalDropzone.style.borderColor = 'var(--border-color)';
+            evalDropzone.style.background = 'transparent';
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.name.endsWith('.zip')) {
+                handleZipUpload(file);
+            } else {
+                alert("Please drop a valid .zip file containing images and labels.");
+            }
+        });
+
+        async function handleZipUpload(file) {
+            const storeId = sessionStorage.getItem('admin_store_id') || 'default_store';
+            evalLoadingText.innerText = "Extracting files & running DINO validation loop...";
+            evalLoadingOverlay.style.display = 'flex';
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const res = await fetch(`${API_URL}/api/evaluate/upload?store_id=${storeId}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await res.json();
+                evalLoadingOverlay.style.display = 'none';
+                
+                if (res.ok && data.success) {
+                    renderRealMetrics(data);
+                } else {
+                    alert(data.detail || "Failed to process zip validation folder.");
+                }
+            } catch (err) {
+                evalLoadingOverlay.style.display = 'none';
+                console.error(err);
+                alert("Connection error uploading validation package.");
+            }
         }
     </script>
 </body>

@@ -42,7 +42,10 @@
                 <!-- Shopping Cart Card -->
                 <section class="card cart-card">
                     <div class="card-header">
-                        <h2>Smart Checkout</h2>
+                        <div>
+                            <h2 style="margin: 0; font-family: var(--font-sans); font-weight: 700; color: var(--text-primary);">Smart Checkout</h2>
+                            <span id="kioskStoreNameBadge" style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; tracking: 0.05em; display: inline-block; margin-top: 4px;">Loading store...</span>
+                        </div>
                         <div style="display: flex; gap: 8px;">
                             <button id="btnClearCart" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 0.75rem;">
                                 <i class="fa-solid fa-arrow-rotate-left"></i> Start Over
@@ -99,9 +102,12 @@
                 </div>
 
                 <div class="form-group" style="margin-top: 10px;">
-                    <span class="badge model-badge" style="width: 100%; justify-content: center;">
+                    <span class="badge model-badge" style="width: 100%; justify-content: center; margin-bottom: 8px;">
                         <i class="fa-solid fa-brain"></i> DINOv2 (ViT-S/14) + FAISS
                     </span>
+                    <button id="btnChangeKioskStore" class="btn btn-secondary btn-sm" style="display: none !important; width: 100%; justify-content: center; font-size: 0.8rem; height: 35px; border-radius: 6px; font-weight: 600;">
+                        <i class="fa-solid fa-shop"></i> Switch Store Terminal
+                    </button>
                 </div>
                 
                 <hr style="border: none; border-top: 1px solid rgba(15,23,42,0.1); margin: 15px 0;">
@@ -125,18 +131,111 @@
             </div>
         </div>
 
+        <!-- Payment Gateway Terminal Emulator Modal -->
+        <div class="modal-overlay" id="paymentEmulatorModal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.9); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
+            <div class="modal-content card" style="max-width: 450px; width: 90%; padding: 30px; text-align: center; border-radius: 20px; background: #ffffff; border: 1px solid var(--border-color);">
+                <div id="paymentPromptScreen">
+                    <div style="font-size: 1.25rem; font-weight: 700; margin-bottom: 20px; color: var(--text-primary); font-family: 'Google Sans', 'Plus Jakarta Sans', sans-serif;">
+                        <i class="fa-solid fa-credit-card" style="color: var(--neon-blue);"></i> Pay &amp; Checkout Terminal
+                    </div>
+                    <div class="emulator-price-display" style="font-size: 2.5rem; font-weight: 800; color: var(--primary-color); margin-bottom: 25px; font-family: 'Google Sans', 'Plus Jakarta Sans', sans-serif;" id="paymentPriceText">$0.00</div>
+                    
+                    <div style="display: flex; gap: 8px; border-bottom: 1px solid var(--border-color); margin-bottom: 20px; justify-content: center;">
+                        <button id="tabCardPayment" class="btn btn-secondary btn-sm" style="flex: 1; border-bottom: 2px solid var(--primary-color); border-radius: 0; background: transparent; color: var(--text-primary); font-weight: 600; padding: 8px; font-family: 'Google Sans', sans-serif;">Tap / Insert Card</button>
+                        <button id="tabUpiPayment" class="btn btn-secondary btn-sm" style="flex: 1; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--text-secondary); font-weight: 600; padding: 8px; font-family: 'Google Sans', sans-serif;">Scan UPI QR</button>
+                    </div>
+
+                    <!-- Tap Card UI -->
+                    <div id="cardPaymentScreen">
+                        <div class="terminal-tap-zone" id="btnSimulateTapCard" style="border: 2px dashed rgba(2, 132, 199, 0.4); padding: 40px 20px; border-radius: 12px; cursor: pointer; background: rgba(2, 132, 199, 0.02); transition: all 0.2s ease;">
+                            <i class="fa-solid fa-wifi" style="font-size: 2.5rem; color: var(--neon-blue); display: block; margin-bottom: 15px; transform: rotate(90deg);"></i>
+                            <p style="font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin: 0 0 4px 0; font-family: 'Google Sans', sans-serif;">Tap Contactless Card / Device Here</p>
+                            <span style="font-size: 0.75rem; color: var(--text-secondary); font-family: 'Google Sans', sans-serif;">(Click here to simulate contactless tap)</span>
+                        </div>
+                    </div>
+
+                    <!-- UPI QR Screen -->
+                    <div id="upiPaymentScreen" style="display: none;">
+                        <div style="background: #ffffff; padding: 15px; display: inline-block; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 10px;">
+                            <div style="width: 140px; height: 140px; background: linear-gradient(45deg, #111 25%, transparent 25%), linear-gradient(-45deg, #111 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #111 75%), linear-gradient(-45deg, transparent 75%, #111 75%); background-size: 20px 20px; background-color: #fff; position: relative;">
+                                <div style="position: absolute; top: 0; left: 0; width: 40px; height: 40px; border: 10px solid #111; background: #fff;"></div>
+                                <div style="position: absolute; top: 0; right: 0; width: 40px; height: 40px; border: 10px solid #111; background: #fff;"></div>
+                                <div style="position: absolute; bottom: 0; left: 0; width: 40px; height: 40px; border: 10px solid #111; background: #fff;"></div>
+                            </div>
+                        </div>
+                        <p style="font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin: 0; font-family: 'Google Sans', sans-serif;">Scan dynamically generated QR via any UPI App</p>
+                        <button id="btnSimulateUpiPay" class="btn btn-secondary btn-sm" style="margin-top: 15px; width: 100%; justify-content: center; font-family: 'Google Sans', sans-serif;">Simulate Successful Scan</button>
+                    </div>
+                </div>
+
+                <!-- Processing / Loading State overlay -->
+                <div id="paymentLoadingScreen" style="display: none; padding: 30px 10px;">
+                    <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 3rem; color: var(--neon-blue); margin-bottom: 20px;"></i>
+                    <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0 0 8px 0; color: var(--text-primary); font-family: 'Google Sans', sans-serif;" id="paymentStatusHeading">Connecting to secure terminal...</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); font-family: 'Google Sans', sans-serif;" id="paymentStatusSubText">Please do not remove your card or refresh the window.</p>
+                </div>
+
+                <!-- Success Screen -->
+                <div id="paymentSuccessScreen" style="display: none; padding: 30px 10px;">
+                    <div style="width: 70px; height: 70px; border-radius: 50%; background: rgba(34, 197, 94, 0.1); color: #22c55e; display: inline-flex; align-items: center; justify-content: center; font-size: 2.5rem; margin-bottom: 20px;">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                    <h3 style="font-size: 1.25rem; font-weight: 700; margin: 0 0 5px 0; color: #22c55e; font-family: 'Google Sans', sans-serif;">Payment Approved!</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); font-family: 'Google Sans', sans-serif;">Generating digital receipt invoices...</p>
+                </div>
+
+                <div style="margin-top: 25px; border-top: 1px solid var(--border-color); padding-top: 15px; display: flex; justify-content: space-between; align-items: center; font-family: 'Google Sans', sans-serif;">
+                    <span style="font-size: 0.75rem; color: var(--text-secondary);"><i class="fa-solid fa-lock" style="color: #22c55e;"></i> PCI-DSS Compliant</span>
+                    <button id="btnCancelPayment" class="btn btn-secondary btn-sm" style="font-family: 'Google Sans', sans-serif;">Cancel Payment</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Payment/Receipt Modal (Hidden by default) -->
         <div class="modal-overlay" id="checkoutModal" style="display: none;">
-            <div class="modal-content card">
-                <div class="modal-header">
-                    <h2><i class="fa-solid fa-circle-check" style="color: var(--neon-green)"></i> Transaction Complete</h2>
+            <div class="modal-content card" style="max-width: 450px; width: 90%; background: #ffffff; border-radius: 20px; padding: 25px;">
+                <div class="modal-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 15px;">
+                    <h2 style="font-family: 'Google Sans', sans-serif; font-weight: 700; color: #0f172a;"><i class="fa-solid fa-circle-check" style="color: var(--neon-green)"></i> Transaction Complete</h2>
                 </div>
                 <div class="receipt-container" id="receiptContent">
                     <!-- Dynamic receipt output -->
                 </div>
-                <div class="modal-footer">
-                    <button id="btnCloseModal" class="btn btn-primary" style="width: 100%; justify-content: center;">
-                        Close Receipt & Clear Cart
+                
+                <!-- Digital Receipt Delivery Forms -->
+                <div class="receipt-delivery-section" style="border-top: 1px dashed var(--border-color); padding-top: 20px; margin-top: 15px; text-align: left;">
+                    <h4 style="font-family: 'Google Sans', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--text-primary); margin-bottom: 12px;"><i class="fa-regular fa-envelope"></i> Deliver Digital Invoice Receipt</h4>
+                    
+                    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                        <input type="email" id="receiptEmailInput" class="form-control" style="flex: 1; height: 38px; border-radius: 8px; font-size: 0.85rem; padding: 8px 12px; border: 1px solid var(--border-color); font-family: 'Google Sans', sans-serif;" placeholder="Enter customer email address">
+                        <button id="btnSendEmailReceipt" class="btn btn-primary" style="height: 38px; font-size: 0.85rem; padding: 0 15px; border-radius: 8px; font-weight: 600; font-family: 'Google Sans', sans-serif;">Send</button>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                        <input type="tel" id="receiptPhoneInput" class="form-control" style="flex: 1; height: 38px; border-radius: 8px; font-size: 0.85rem; padding: 8px 12px; border: 1px solid var(--border-color); font-family: 'Google Sans', sans-serif;" placeholder="Enter phone number (SMS)">
+                        <button id="btnSendSmsReceipt" class="btn btn-primary" style="height: 38px; font-size: 0.85rem; padding: 0 15px; border-radius: 8px; font-weight: 600; font-family: 'Google Sans', sans-serif;">SMS</button>
+                    </div>
+                    
+                    <div id="receiptDeliveryStatus" style="display: none; font-size: 0.8rem; font-weight: 600; text-align: center; margin-bottom: 15px; font-family: 'Google Sans', sans-serif;"></div>
+
+                    <div style="display: flex; align-items: center; gap: 15px; background: rgba(15,23,42,0.02); padding: 12px; border-radius: 12px; border: 1px solid var(--border-color);">
+                        <div style="background: #ffffff; padding: 5px; border-radius: 6px; border: 1px solid var(--border-color); flex-shrink: 0;">
+                            <!-- Micro QR image representation for invoice link -->
+                            <div style="width: 50px; height: 50px; background: linear-gradient(45deg, #333 25%, transparent 25%), linear-gradient(-45deg, #333 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #333 75%), linear-gradient(-45deg, transparent 75%, #333 75%); background-size: 10px 10px; background-color: #fff; position: relative;">
+                                <div style="position: absolute; top: 0; left: 0; width: 15px; height: 15px; border: 3px solid #333; background: #fff;"></div>
+                                <div style="position: absolute; top: 0; right: 0; width: 15px; height: 15px; border: 3px solid #333; background: #fff;"></div>
+                                <div style="position: absolute; bottom: 0; left: 0; width: 15px; height: 15px; border: 3px solid #333; background: #fff;"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <p style="font-size: 0.8rem; font-weight: 700; color: var(--text-primary); margin: 0 0 3px 0; font-family: 'Google Sans', sans-serif;">Scan to View Web Invoice</p>
+                            <span style="font-size: 0.72rem; color: var(--text-secondary); font-family: 'Google Sans', sans-serif;">Direct download invoice copy instantly.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer" style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                    <button id="btnCloseModal" class="btn btn-primary" style="width: 100%; justify-content: center; font-family: 'Google Sans', sans-serif;">
+                        Close Receipt &amp; Clear Cart
                     </button>
                 </div>
             </div>
@@ -145,6 +244,28 @@
     </div>
     
     <!-- Settings button removed -->
+
+    <!-- Welcoming Store Selector Overlay -->
+    <div class="modal-overlay" id="kioskStoreModal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.95); z-index: 10000; align-items: center; justify-content: center; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
+        <div class="modal-content" style="max-width: 450px; width: 90%; background: #ffffff; color: #111; padding: 35px; border-radius: 20px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);">
+            <div style="font-size: 3rem; color: var(--primary-color); margin-bottom: 15px;">
+                <i class="fa-solid fa-cart-shopping"></i>
+            </div>
+            <h3 style="font-family: var(--font-display); font-weight: 700; margin: 0 0 10px 0; color: #0f172a; font-family: 'Google Sans', 'Plus Jakarta Sans', sans-serif;">Welcome to SwiftCart</h3>
+            <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 25px; font-family: 'Google Sans', 'Plus Jakarta Sans', sans-serif;">Please select your store terminal to initialize this kiosk.</p>
+            
+            <div class="form-group" style="text-align: left; margin-bottom: 20px;">
+                <label for="kioskStoreSelect" style="display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 8px; font-family: 'Google Sans', 'Plus Jakarta Sans', sans-serif;">Store Location</label>
+                <select id="kioskStoreSelect" class="form-control" style="width: 100%; height: 42px; border-radius: 8px; border: 1px solid #cbd5e1; padding: 8px 12px; font-family: 'Google Sans', 'Plus Jakarta Sans', sans-serif; background: #ffffff; outline: none; cursor: pointer;">
+                    <!-- Filled dynamically -->
+                </select>
+            </div>
+            
+            <button id="btnConfirmKioskStore" class="btn btn-primary" style="width: 100%; justify-content: center; height: 45px; border-radius: 8px; font-family: 'Google Sans', 'Plus Jakarta Sans', sans-serif; font-weight: 600;">
+                <i class="fa-solid fa-circle-check"></i> Initialize Kiosk Terminal
+            </button>
+        </div>
+    </div>
 
     <!-- JS Scripts -->
     <script>
@@ -264,7 +385,7 @@
         // 3. Camera control logic
         async function startCamera() {
             try {
-                const selectedDeviceId = cameraSelect ? cameraSelect.value : '';
+                const selectedDeviceId = cameraSelect ? cameraSelect.value : (localStorage.getItem('kiosk_camera_device_id') || '');
                 const constraints = {
                     video: { 
                         width: { ideal: 640 }, 
@@ -382,10 +503,11 @@
             const base64Image = canvas.toDataURL('image/jpeg', 0.80);
             
             try {
+                const storeId = localStorage.getItem('kiosk_store_id') || 'default_store';
                 const response = await fetch(`${API_URL}/api/classify`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ image: base64Image })
+                    body: JSON.stringify({ image: base64Image, store_id: storeId })
                 });
                 
                 const data = await response.json();
@@ -593,13 +715,15 @@
             // Save to Cart History
             const dateOnly = new Date().toLocaleDateString();
             const timeOnly = new Date().toLocaleTimeString();
+            const storeId = localStorage.getItem('kiosk_store_id') || 'default_store';
             const newTxn = {
                 id: txnId,
                 date: dateOnly,
                 time: timeOnly,
                 items: items,
                 total: total,
-                timestamp: Date.now()
+                timestamp: Date.now(),
+                store_id: storeId
             };
             cartHistory.unshift(newTxn);
             localStorage.setItem('cartHistory', JSON.stringify(cartHistory));
@@ -696,10 +820,11 @@
             reader.onload = async (e) => {
                 const base64Img = e.target.result;
                 try {
+                    const storeId = localStorage.getItem('kiosk_store_id') || 'default_store';
                     const res = await fetch(`${API_URL}/api/train`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ image: base64Img, name: name, price: price })
+                        body: JSON.stringify({ image: base64Img, name: name, price: price, store_id: storeId })
                     });
                     const data = await res.json();
                     if (data.success) {
@@ -741,6 +866,10 @@
                     startCamera();
                 }
             }
+            if (e.key === 'kiosk_store_id') {
+                clearCart();
+                initKioskStore();
+            }
         });
         
         // Load initial synced state if set by admin
@@ -755,6 +884,62 @@
             stopCamera();
         }
 
+        // Store Selector elements and functions
+        const kioskStoreModal = document.getElementById('kioskStoreModal');
+        const kioskStoreSelect = document.getElementById('kioskStoreSelect');
+        const btnConfirmKioskStore = document.getElementById('btnConfirmKioskStore');
+        const kioskStoreNameBadge = document.getElementById('kioskStoreNameBadge');
+        const btnChangeKioskStore = document.getElementById('btnChangeKioskStore');
+
+        async function fetchKioskStores() {
+            try {
+                const res = await fetch(`${API_URL}/api/stores`);
+                const stores = await res.json();
+                kioskStoreSelect.innerHTML = '';
+                stores.forEach(store => {
+                    const opt = document.createElement('option');
+                    opt.value = store.store_id;
+                    opt.text = store.store_name;
+                    kioskStoreSelect.appendChild(opt);
+                });
+            } catch (err) {
+                console.error("Error loading kiosk stores:", err);
+            }
+        }
+
+        async function initKioskStore() {
+            localStorage.setItem('kiosk_store_id', 'default_store');
+            const savedStoreId = 'default_store';
+            kioskStoreModal.style.display = 'none';
+            try {
+                const res = await fetch(`${API_URL}/api/stores`);
+                const stores = await res.json();
+                const matched = stores.find(s => s.store_id === savedStoreId);
+                if (matched) {
+                    kioskStoreNameBadge.innerText = matched.store_name;
+                } else {
+                    kioskStoreNameBadge.innerText = savedStoreId;
+                }
+            } catch (e) {
+                kioskStoreNameBadge.innerText = savedStoreId;
+            }
+        }
+
+        btnConfirmKioskStore.addEventListener('click', () => {
+            const selectedStoreId = kioskStoreSelect.value;
+            if (!selectedStoreId) return;
+            localStorage.setItem('kiosk_store_id', selectedStoreId);
+            initKioskStore();
+        });
+
+        if (btnChangeKioskStore) {
+            btnChangeKioskStore.addEventListener('click', async () => {
+                localStorage.removeItem('kiosk_store_id');
+                await initKioskStore();
+            });
+        }
+
+        initKioskStore();
         updateCameraList();
     </script>
 </body>

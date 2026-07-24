@@ -1,0 +1,68 @@
+{
+    "bisleri": {
+        "name": "Bisleri Water Bottle 1L",
+        "price": 20.0,
+        "sku": "BTL-001",
+        "stock": 45
+    },
+    "amul": {
+        "name": "Amul Taaza Milk 1L",
+        "price": 68.0,
+        "sku": "MLK-001",
+        "stock": 12
+    },
+    "lays": {
+        "name": "Lay's Classic Chips 52g",
+        "price": 20.0,
+        "sku": "SNK-001",
+        "stock": 3
+    },
+    "parle": {
+        "name": "Parle-G Biscuits 800g",
+        "price": 60.0,
+        "sku": "BSC-001",
+        "stock": 25
+    },
+    "maggi": {
+        "name": "Maggi Noodles 70g",
+        "price": 14.0,
+        "sku": "NDL-001",
+        "stock": 8
+    },
+    "coca": {
+        "name": "Coca Cola 750ml",
+        "price": 40.0,
+        "sku": "DRK-001",
+        "stock": 30
+    },
+    "real": {
+        "name": "Real Mixed Fruit Juice 1L",
+        "price": 125.0,
+        "sku": "JCE-001",
+        "stock": 15
+    },
+    "surf": {
+        "name": "Surf Excel Detergent 1kg",
+        "price": 245.0,
+        "sku": "CLN-001",
+        "stock": 6
+    },
+    "dove": {
+        "name": "Dove Shampoo 340ml",
+        "price": 320.0,
+        "sku": "PRS-001",
+        "stock": 2
+    },
+    "cadbury": {
+        "name": "Cadbury Dairy Milk 100g",
+        "price": 95.0,
+        "sku": "CHC-001",
+        "stock": 4
+    },
+    "ferrero": {
+        "name": "Ferrero Rocher Box",
+        "price": 180.0,
+        "sku": "FRR-001",
+        "stock": 18
+    }
+}
